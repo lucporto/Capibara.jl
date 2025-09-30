@@ -2,6 +2,7 @@ function steering_visibility_lp(
     ρ::AbstractMatrix,
     M::Vector{<:Vector{<:AbstractMatrix}} = icosahedron_measurements(),
     polytope::Vector{<:AbstractMatrix} = bloch_operator.(spherical_covering_polytope(612));
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
     upper = false,
     certificate = false,
     solver = Mosek.Optimizer
@@ -22,7 +23,7 @@ function steering_visibility_lp(
     @variable(model, η)
     @variable(model, π[1:n] .>= 0)
 
-    noisy_ρ = @expression(model, η * ρ + (1 - η) * kron(I(2) / 2, partial_trace(ρ, 1, [2,2])))
+    noisy_ρ = @expression(model, η * ρ + (1 - η) * noise)
     
     @constraint(model, [i in 1:n, x ∈ 1:m], sum(p[i][a, x] for a ∈ 1:o) == π[i])
     @constraint(
@@ -48,7 +49,7 @@ function steering_visibility_lp(
         return objective_value(model)
     end
 end
-export steering_visibility_lp 
+export steering_visibility_lp
 
 #Only upper bounds!
 function steering_visibility_seesaw(
@@ -95,7 +96,7 @@ function steering_visibility_sdp(
     @variable(model, η)
     σ = [@variable(model, [1:2, 1:2] ∈ HermitianPSDCone()) for _ ∈ 1:N]
 
-    lhs_model = [[zero(eltype(σ[1])) for i ∈ 1:2, j ∈ 1:2] for a ∈ 1:2, x ∈ 1:m]
+    lhs_model = [[zero(eltype(σ[1])) for _ ∈ 1:2, _ ∈ 1:2] for _ ∈ 1:2, _ ∈ 1:m]
     for λ ∈ 1:N
         strategy = digits(λ; base = 2, pad = m)
         for x ∈ 1:m
