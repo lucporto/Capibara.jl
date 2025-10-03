@@ -1,7 +1,7 @@
 function steering_visibility_lp(
     ρ::AbstractMatrix,
-    M::Vector{<:Vector{<:AbstractMatrix}} = icosahedron_measurements(),
-    polytope::Vector{<:AbstractMatrix} = bloch_operator.(spherical_covering_polytope(612));
+    M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron(),
+    polytope::Vector{<:AbstractMatrix} = bloch_operator.(polytope_spherical_covering(612));
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
     upper = false,
     certificate = false,
@@ -11,7 +11,10 @@ function steering_visibility_lp(
     o = length(M[1])
     n = length(polytope)
 
-    if !upper
+    if upper
+        s = shrinking_factor(polytope)
+        polytope = bloch_operator.(bloch_vector.(polytope)/s)
+    else
         s = shrinking_factor(M)
         M = [dichotomic_measurement(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
     end
@@ -29,14 +32,13 @@ function steering_visibility_lp(
     @constraint(
         model,
         ineq[a in 1:o, x ∈ 1:m],
-        partial_trace(kron(M[x][a], I(2)) * noisy_ρ, 1, [2,2]) .== sum(p[i][a, x] * Matrix(polytope[i]) for i ∈ 1:n)
+        partial_trace(kron(M[x][a], I(2)) * noisy_ρ, 1, [2,2]) .== sum(p[i][a, x] * polytope[i] for i ∈ 1:n)
     )
     upper && @constraint(model, η ≤ 2)
 
     @objective(model, Max, η)
-
     optimize!(model)
-    primal_status(model) == FEASIBLE_POINT || throw(error(raw_status(model)))
+    primal_status(model) == FEASIBLE_POINT || error(raw_status(model))
     is_solved_and_feasible(model) || @warn("Something went wrong, but the answer is feasible: $(raw_status(model))")
 
     if certificate
@@ -53,10 +55,10 @@ export steering_visibility_lp
 
 #Only upper bounds!
 function steering_visibility_seesaw(
-    ρ::AbstractMatrix, 
-    M::Vector{<:Vector{<:AbstractMatrix}} = icosahedron_measurements(); 
-    noise = I(4)/4,
-    tol = 10^-8, 
+    ρ::AbstractMatrix,
+    M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron();
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
+    tol = 10^-8,
     max_iter = 1000,
     solver = Mosek.Optimizer
 )
@@ -75,10 +77,11 @@ function steering_visibility_seesaw(
 end
 export steering_visibility_seesaw
 
-function steering_visibility_sdp(
+#Review this function and think about whether it is worth using incompatibility_robustness from Ket
+function visibility_steering_sdp(
     ρ::AbstractMatrix, 
-    M::Vector{<:Vector{<:AbstractMatrix}} = icosahedron_measurements(); 
-    noise::AbstractMatrix = I(4)/4, 
+    M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron();
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
     upper = false,
     certificate = false,
     solver = Mosek.Optimizer
@@ -96,14 +99,14 @@ function steering_visibility_sdp(
     @variable(model, η)
     σ = [@variable(model, [1:2, 1:2] ∈ HermitianPSDCone()) for _ ∈ 1:N]
 
-    lhs_model = [[zero(eltype(σ[1])) for _ ∈ 1:2, _ ∈ 1:2] for _ ∈ 1:2, _ ∈ 1:m]
+    lhs_model = [[zero(typeof(1*σ[1][1])) for _ ∈ 1:2, _ ∈ 1:2] for _ ∈ 1:2, _ ∈ 1:m]
     for λ ∈ 1:N
         strategy = digits(λ; base = 2, pad = m)
         for x ∈ 1:m
             a = strategy[x] + 1
-            for i ∈ 1:2, j ∈ 1:2
-                add_to_expression!(lhs_model[a, x][i,j], σ[λ][i,j])
-            end
+            #for i ∈ 1:2, j ∈ 1:2
+            add_to_expression!.(lhs_model[a, x], σ[λ])
+            #end
         end
     end
 
@@ -116,7 +119,6 @@ function steering_visibility_sdp(
     @objective(model, Max, η)
     optimize!(model)
     is_solved_and_feasible(model) || error(raw_status(model))
-
     if certificate
         if upper
             return objective_value(model), -dual.(ineq)
@@ -127,51 +129,58 @@ function steering_visibility_sdp(
         return objective_value(model)
     end
 end
-export steering_visibility_sdp
+export visibility_steering_sdp
 
-function steering_visibility_cr(ρ::AbstractMatrix, polytope::Vector{<:Vector{<:Real}} = spherical_covering_polytope(92); upper = false, solver = Mosek.Optimizer)
-    if upper 
-        polytope = polytope/shrinking_factor(polytope)
+function visibility_steering_cr(
+    ρ::AbstractMatrix,
+    polytope::Vector{<:Vector{<:Real}} = polytope_spherical_covering(92);
+    upper = false,
+    solver = Mosek.Optimizer
+)
+    n = length(polytope)
+    if upper
+        s = shrinking_factor(polytope)
+        for pol in polytope
+            pol ./= s
+        end
     end
-    normals, offsets = all_planes(polytope)
 
     F = kron(I(2), sqrt(inv(partial_trace(ρ, 1, [2, 2]))))
     ρ = F * ρ * F
     ρ ./= tr(ρ)
 
     a = bloch_vector(partial_trace(ρ, 2, [2,2]))
-    T = Matrix{Float64}(undef, 3, 3)
-    for i ∈ 1:3, j ∈ 1:3
-            T[i, j] = real(tr(ρ * kron(pauli(i), pauli(j))))
-    end
+    T = [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
 
     model = Model(solver)
     set_silent(model)
 
     @variable(model, r)
-    @variable(model, probs[eachindex(polytope)] .>= 0)
+    @variable(model, probs[1:n] .>= 0)
 
-    b = [
-        @expression(
-            model,
-            sum(
-                probs[j] * abs(-offsets[i] + normals[i]' * polytope[j]) / norm(-offsets[i] * a + T * normals[i]) for
-                j ∈ eachindex(polytope)
-            )
-        ) for i ∈ eachindex(normals)
-    ]
-    @constraint(model, [i in eachindex(normals)], b[i] ≥ r)
+    for i in 1:(n-2)
+        for j ∈ (i+1):(n-1)
+            for k ∈ (j+1):n
+                normal, offset = plane([polytope[i], polytope[j], polytope[k]])
+                denominator = norm(-offset .* a .+ T * normal)
+                b = zero(typeof(1*probs[1]))
+                for l in 1:n
+                    add_to_expression!(b, probs[l], abs(-offset + dot(normal, polytope[l])) / denominator)
+                end
+                @constraint(model, b ≥ r)
+            end
+        end        
+    end
     @constraint(model, sum(probs) == 1)
     @constraint(model, sum(probs[j] * polytope[j] for j ∈ eachindex(polytope)) .== 0)
 
     @objective(model, Max, r)
-
     optimize!(model)
     is_solved_and_feasible(model) || error(raw_status(model))
     return objective_value(model)
 end
-steering_visibility_cr(ρ::AbstractMatrix, polytope::Vector{<:AbstractMatrix}; upper = false, solver = Mosek.Optimizer) = critical_radius(ρ, bloch_vector.(polytope); upper, solver)
-export steering_visibility_cr
+visibility_steering_cr(ρ::AbstractMatrix, polytope::Vector{<:AbstractMatrix}; upper = false, solver = Mosek.Optimizer) = visibility_steering_cr(ρ, bloch_vector.(polytope); upper, solver)
+export visibility_steering_cr
 
 #Given three points in 3d, returns the plane that passes through them
 function plane(points::Vector{<:Vector{<:Real}})
@@ -180,32 +189,4 @@ function plane(points::Vector{<:Vector{<:Real}})
     normal = cross(a, b)
     offset = dot(points[1], normal)
     return normal, offset
-end
-
-#Given a finite set of points, returns all triples composed of such points
-function all_triples(points::AbstractVector{T}) where {T}
-    n = length(points)
-    triples = Vector{Vector{T}}(undef, binomial(n, 3))
-    count = 1
-    for i ∈ 1:(n-2)
-        for j ∈ (i+1):(n-1)
-            for k ∈ (j+1):n
-                triples[count] = [points[i], points[j], points[k]]
-                count += 1
-            end
-        end
-    end
-    return triples
-end
-
-#Given a finite set of points in 3d, all_planes gets all the planes that pass through at least three of those points
-function all_planes(points::Vector{Vector{T}}) where {T<:Real}
-    triples = all_triples(points)
-    n = length(triples)
-    normals = Vector{Vector{T}}(undef, n)
-    offsets = Vector{T}(undef, n)
-    for i ∈ 1:n
-        normals[i], offsets[i] = plane(triples[i])
-    end
-    return normals, offsets
 end

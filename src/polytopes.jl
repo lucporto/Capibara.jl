@@ -10,7 +10,7 @@ function fibonacci(::Type{T}, m::Integer) where {T <: Number}
     vertices = Vector{Vector{T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)
     for i ∈ 1:m
-        z = 1 - 2 * (i - 1) / (m - 1)
+        z = 1 - 2 * T(i - 1) / (m - 1)
         radius = sqrt(1 - z^2)
         θ = ϕ * (i - 1)
         x = radius * cos(θ)
@@ -26,7 +26,7 @@ function half_fibonacci(::Type{T}, m::Integer) where {T <: Number}
     vertices = Vector{Vector{T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)
     for i ∈ 1:m
-        z = 1 - (i - 1) / (m - 1)
+        z = 1 - T(i - 1) / (m - 1)
         radius = sqrt(1 - z^2)
         θ = ϕ * (i - 1)
         x = radius * cos(θ)
@@ -38,8 +38,11 @@ end
 half_fibonacci(m::Integer) = half_fibonacci(Float64, m)
 export half_fibonacci
 
-function spherical_covering_polytope(m::Integer)
+function polytope_spherical_covering(::Type{T}, m::Integer) where {T <: Real}
     @assert m ∈ [72, 92, 122, 132, 162, 432, 612, 1032, 5532, 8192]
-    return deserialize(string(@__DIR__, "/../data/polytopes/spherical_covering$(m).dat"))
+    pol = Vector{Vector{T}}(undef, m)
+    pol .= deserialize(string(@__DIR__, "/../data/polytopes/spherical_covering$(m).dat"))
+    return pol
 end
-export spherical_covering_polytope 
+polytope_spherical_covering(m::Integer) = polytope_spherical_covering(Float64, m)
+export polytope_spherical_covering

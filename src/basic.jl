@@ -1,18 +1,14 @@
 function bloch_operator(v::AbstractVector{T}) where {T <: Real}
     length(v) != 3 && throw(ArgumentError("v must be 3-dimensional"))
-    return Hermitian(pauli(Complex{T}, 0) / 2 + sum(v[i] * pauli(Complex{T}, i) / 2 for i ∈ 1:3))
+    return pauli(Complex{T}, 0) / 2 + sum(v[i] * pauli(Complex{T}, i) / 2 for i ∈ 1:3)
 end
 export bloch_operator
 
-function bloch_vector(A::AbstractMatrix)
+function bloch_vector(A::AbstractMatrix{T}) where {T <: Number}
     size(A) != (2,2) && throw(ArgumentError("A must be 2x2"))
     !(A ≈ A') && throw(ArgumentError("A must be hermitian"))
     !(tr(A) ≈ 1) && throw(ArgumentError("A must have unit trace"))
-    T = eltype(A) 
-    if T <: Real
-        T = Complex{T}
-    end
-    return [real(tr(pauli(T, i) * A)) for i ∈ 1:3]
+    return [real(dot(pauli(complex(T), i), A)) for i ∈ 1:3]
 end
 export bloch_vector
 

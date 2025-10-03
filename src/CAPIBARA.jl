@@ -13,5 +13,7 @@ include("polytopes.jl")
 include("measurements.jl")
 include("steering.jl")
 include("inequalities.jl")
+include("chsh.jl")
+include("nonlocaity.jl")
 
 end # module CAPIBARA
