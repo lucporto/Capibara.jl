@@ -21,7 +21,7 @@ end
 export measurements_icosahedron
 
 function measurements_sebastien(m::Integer)
-    @assert m ∈ [6, 16, 46, 136, 406, 1216]
+    @assert m ∈ [6, 16, 21, 25, 31, 33, 46, 136, 406, 1216]
     vec = deserialize(string(@__DIR__, "/../data/measurements/sebastien_measurements$(m).dat"))
     return dichotomic_measurement.(bloch_operator.(vec))
 end
