@@ -5,10 +5,10 @@ end
 export bloch_operator
 
 function bloch_vector(A::AbstractMatrix{T}) where {T <: Number}
-    size(A) != (2,2) && throw(ArgumentError("A must be 2x2"))
-    !(A ≈ A') && throw(ArgumentError("A must be hermitian"))
-    !(tr(A) ≈ 1) && throw(ArgumentError("A must have unit trace"))
-    return [real(dot(pauli(complex(T), i), A)) for i ∈ 1:3]
+    size(A) == (2, 2) || throw(ArgumentError("A must be 2x2"))
+    ishermitian(A) || throw(ArgumentError("A must be hermitian"))
+    tr(A) ≈ 1 || throw(ArgumentError("A must have unit trace"))
+    return [dot(pauli(complex(T), i), A) for i ∈ 1:3]
 end
 export bloch_vector
 

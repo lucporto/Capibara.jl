@@ -27,7 +27,7 @@ function steering_visibility_lp(
     @variable(model, π[1:n] .>= 0)
 
     noisy_ρ = @expression(model, η * ρ + (1 - η) * noise)
-    
+
     @constraint(model, [i in 1:n, x ∈ 1:m], sum(p[i][a, x] for a ∈ 1:o) == π[i])
     @constraint(
         model,
@@ -64,7 +64,7 @@ function steering_visibility_seesaw(
 )
     η_old, W = steering_visibility_sdp(ρ, M; noise, upper = true, certificate = true, solver)
     η_new = 0
-    improvement = 2 * tol 
+    improvement = 2 * tol
     n_iter = 0
     while (improvement > tol) && (n_iter < max_iter)
         _, M = optimize_measurements(ρ, W)
@@ -79,7 +79,7 @@ export steering_visibility_seesaw
 
 #Review this function and think about whether it is worth using incompatibility_robustness from Ket
 function visibility_steering_sdp(
-    ρ::AbstractMatrix, 
+    ρ::AbstractMatrix,
     M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron();
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
     upper = false,
@@ -111,10 +111,10 @@ function visibility_steering_sdp(
     end
 
     @constraint(
-        model, 
-        ineq[a ∈ 1:2, x ∈ 1:m], 
+        model,
+        ineq[a ∈ 1:2, x ∈ 1:m],
         Hermitian(partial_trace(kron(M[x][a], I(2)) * (η * ρ + (1 - η) * noise), 1, [2,2])) == Hermitian(lhs_model[a, x])
-    ) 
+    )
 
     @objective(model, Max, η)
     optimize!(model)
@@ -169,7 +169,7 @@ function visibility_steering_cr(
                 end
                 @constraint(model, b ≥ r)
             end
-        end        
+        end
     end
     @constraint(model, sum(probs) == 1)
     @constraint(model, sum(probs[j] * polytope[j] for j ∈ eachindex(polytope)) .== 0)

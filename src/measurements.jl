@@ -3,7 +3,7 @@ function random_projective_measurement(::Type{T}) where {T <: Number}
 end
 random_projective_measurement() = random_projective_measurement(ComplexF64)
 
-function random_projective_measurement(::Type{T}, m::Integer) where {T <: Number} 
+function random_projective_measurement(::Type{T}, m::Integer) where {T <: Number}
     return [random_projective_measurement(T) for _ ∈ 1:m]
 end
 random_projective_measurement(m::Integer) = random_projective_measurement(ComplexF64, m)
@@ -16,7 +16,7 @@ end
 export measurements_half_fibonacci
 
 function measurements_icosahedron()
-    return dichotomic_measurement.(bloch_operator.(icosahedron()[1:6])) 
+    return dichotomic_measurement.(bloch_operator.(icosahedron()[1:6]))
 end
 export measurements_icosahedron
 

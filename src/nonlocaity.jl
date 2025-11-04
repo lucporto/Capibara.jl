@@ -1,5 +1,5 @@
 function local_visibility(
-    ρ::AbstractMatrix, 
+    ρ::AbstractMatrix,
     σ_local::Vector{<:AbstractMatrix};
     noise::AbstractMatrix = I(4)/4,
     solver = Mosek.Optimizer
@@ -10,7 +10,7 @@ function local_visibility(
     set_silent(model)
 
     η = @variable(model)
-	
+
     Λ_a1 = [@variable(model, [1:4, 1:4] in HermitianPSDCone()) for _ ∈ 1:n]
     Λ_a2 = [@variable(model, [1:4, 1:4] in HermitianPSDCone()) for _ ∈ 1:n]
     Λ_b1 = [@variable(model, [1:4, 1:4] in HermitianPSDCone()) for _ ∈ 1:n]
@@ -18,18 +18,18 @@ function local_visibility(
 
     @variable(model, q_a[1:n] .≥ 0)
     @variable(model, q_b[1:n] .≥ 0)
-	
+
     Λ_a = [@expression(model, Λ_a1[i] + partial_transpose(Λ_a2[i], 2, [2,2])) for i in 1:n]
     Λ_b = [@expression(model, Λ_b1[i] + partial_transpose(Λ_b2[i], 1, [2,2])) for i in 1:n]
- 
+
     σ_Λa = @expression(model, sum([partial_trace(kron(I(2), partial_transpose(σ_local[i], 1, [2,2]))*kron(Λ_a[i], I(2)), 2, [2, 2, 2]) for i in 1:n]))
     σ_Λb = @expression(model, sum([partial_trace(kron(partial_transpose(σ_local[i], 2, [2,2]), I(2))*kron(I(2), Λ_b[i]), 2, [2, 2, 2]) for i in 1:n]))
 
     σ_PPT = @expression(model, Hermitian(η * ρ + (1 - η) * noise - σ_Λa - σ_Λb))
 
-    for i ∈ 1:n 
+    for i ∈ 1:n
         @constraint(model, partial_trace(Λ_a[i], 1, [2, 2]) .== q_a[i] * I(2)/2)
-	    @constraint(model, partial_trace(Λ_b[i], 2, [2, 2]) .== q_b[i] * I(2)/2)
+        @constraint(model, partial_trace(Λ_b[i], 2, [2, 2]) .== q_b[i] * I(2)/2)
     end
     @constraint(model, σ_PPT ∈ HermitianPSDCone())
     @constraint(model, partial_transpose(σ_PPT, 2, [2,2]) ∈ HermitianPSDCone())
