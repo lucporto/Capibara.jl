@@ -19,11 +19,11 @@ function local_visibility(
     @variable(model, q_a[1:n] .≥ 0)
     @variable(model, q_b[1:n] .≥ 0)
 
-    Λ_a = [@expression(model, Λ_a1[i] + partial_transpose(Λ_a2[i], 2, [2,2])) for i in 1:n]
-    Λ_b = [@expression(model, Λ_b1[i] + partial_transpose(Λ_b2[i], 1, [2,2])) for i in 1:n]
+    Λ_a = [@expression(model, Λ_a1[i] + partial_transpose(Λ_a2[i], 2, [2, 2])) for i in 1:n]
+    Λ_b = [@expression(model, Λ_b1[i] + partial_transpose(Λ_b2[i], 1, [2, 2])) for i in 1:n]
 
-    σ_Λa = @expression(model, sum([partial_trace(kron(I(2), partial_transpose(σ_local[i], 1, [2,2]))*kron(Λ_a[i], I(2)), 2, [2, 2, 2]) for i in 1:n]))
-    σ_Λb = @expression(model, sum([partial_trace(kron(partial_transpose(σ_local[i], 2, [2,2]), I(2))*kron(I(2), Λ_b[i]), 2, [2, 2, 2]) for i in 1:n]))
+    σ_Λa = @expression(model, sum([partial_trace(kron(I(2), partial_transpose(σ_local[i], 1, [2, 2]))*kron(Λ_a[i], I(2)), 2, [2, 2, 2]) for i in 1:n]))
+    σ_Λb = @expression(model, sum([partial_trace(kron(partial_transpose(σ_local[i], 2, [2, 2]), I(2))*kron(I(2), Λ_b[i]), 2, [2, 2, 2]) for i in 1:n]))
 
     σ_PPT = @expression(model, Hermitian(η * ρ + (1 - η) * noise - σ_Λa - σ_Λb))
 
@@ -32,7 +32,7 @@ function local_visibility(
         @constraint(model, partial_trace(Λ_b[i], 2, [2, 2]) .== q_b[i] * I(2)/2)
     end
     @constraint(model, σ_PPT ∈ HermitianPSDCone())
-    @constraint(model, partial_transpose(σ_PPT, 2, [2,2]) ∈ HermitianPSDCone())
+    @constraint(model, partial_transpose(σ_PPT, 2, [2, 2]) ∈ HermitianPSDCone())
 
     @objective(model, Max, η)
 
@@ -42,3 +42,31 @@ function local_visibility(
     return objective_value(model)
 end
 export local_visibility
+
+# SD: not sure if we agreed on a name here
+function local_bound_mip(FP::AbstractArray{T, 4}; solver = HiGHS.Optimizer) where {T <: Real}
+    oA, oB, mA, mB = size(FP)
+    model = Model(solver)
+    # deterministic strategy
+    @variable(model, DS[1:oA, 1:oB, 1:mA, 1:mB], Bin)
+    for x in 1:mA, y in 1:mB
+        # normalisation
+        @constraint(model, sum(DS[:, :, x, y]) == 1)
+        # no-signalling
+        if x > 1
+            for b in 1:oB
+                @constraint(model, sum(DS[:, b, x, y]) == sum(DS[:, b, 1, y]))
+            end
+        end
+        if y > 1
+            for a in 1:oA
+                @constraint(model, sum(DS[a, :, x, y]) == sum(DS[a, :, x, 1]))
+            end
+        end
+    end
+    @objective(model, Max, dot(FP, DS))
+    optimize!(model)
+    is_solved_and_feasible(model) || @warn raw_status(model)
+    return objective_value(model), value.(DS)
+end
+export local_bound_mip

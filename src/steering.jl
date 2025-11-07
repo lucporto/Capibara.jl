@@ -5,7 +5,7 @@ function steering_visibility_lp(
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     certificate = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+    solver = HiGHS.Optimizer
 ) where {T <: Number}
     m = length(M)
     o = length(M[1])

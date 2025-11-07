@@ -5,6 +5,7 @@ using Ket
 using LinearAlgebra
 using Serialization
 
+import HiGHS
 import Hypatia
 import Polyhedra
 
