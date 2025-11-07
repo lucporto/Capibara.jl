@@ -13,7 +13,12 @@ function unsteerable_bound(W::Matrix{<:AbstractMatrix})
 end
 export unsteerable_bound
 
-function optimize_measurements(ρ::AbstractMatrix, W::Matrix{<:AbstractMatrix}; return_measurements = true, solver = Mosek.Optimizer)
+function optimize_measurements(
+    ρ::AbstractMatrix{T},
+    W::Matrix{<:AbstractMatrix};
+    return_measurements = true,
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number}
     k, m = size(W)
 
     model = Model(solver)

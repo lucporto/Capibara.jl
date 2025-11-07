@@ -1,12 +1,12 @@
 function steering_visibility_lp(
-    ρ::AbstractMatrix,
+    ρ::AbstractMatrix{T},
     M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron(),
     polytope::Vector{<:AbstractMatrix} = bloch_operator.(polytope_spherical_covering(612));
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     certificate = false,
-    solver = Mosek.Optimizer
-)
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number}
     m = length(M)
     o = length(M[1])
     n = length(polytope)
@@ -32,7 +32,7 @@ function steering_visibility_lp(
     @constraint(
         model,
         ineq[a in 1:o, x ∈ 1:m],
-        partial_trace(kron(M[x][a], I(2)) * noisy_ρ, 1, [2,2]) .== sum(p[i][a, x] * polytope[i] for i ∈ 1:n)
+        partial_trace(kron(M[x][a], I(2)) * noisy_ρ, 1, [2, 2]) .== sum(p[i][a, x] * polytope[i] for i ∈ 1:n)
     )
     upper && @constraint(model, η ≤ 2)
 
@@ -55,13 +55,13 @@ export steering_visibility_lp
 
 #Only upper bounds!
 function steering_visibility_seesaw(
-    ρ::AbstractMatrix,
+    ρ::AbstractMatrix{T},
     M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron();
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     tol = 10^-8,
     max_iter = 1000,
-    solver = Mosek.Optimizer
-)
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number}
     η_old, W = steering_visibility_sdp(ρ, M; noise, upper = true, certificate = true, solver)
     η_new = 0
     improvement = 2 * tol
@@ -79,13 +79,13 @@ export steering_visibility_seesaw
 
 #Review this function and think about whether it is worth using incompatibility_robustness from Ket
 function visibility_steering_sdp(
-    ρ::AbstractMatrix,
+    ρ::AbstractMatrix{T},
     M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron();
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2,2])),
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     certificate = false,
-    solver = Mosek.Optimizer
-)
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number}
     m = length(M)
     N = 2^m
     if !upper
@@ -113,7 +113,7 @@ function visibility_steering_sdp(
     @constraint(
         model,
         ineq[a ∈ 1:2, x ∈ 1:m],
-        Hermitian(partial_trace(kron(M[x][a], I(2)) * (η * ρ + (1 - η) * noise), 1, [2,2])) == Hermitian(lhs_model[a, x])
+        Hermitian(partial_trace(kron(M[x][a], I(2)) * (η * ρ + (1 - η) * noise), 1, [2, 2])) == Hermitian(lhs_model[a, x])
     )
 
     @objective(model, Max, η)
@@ -132,11 +132,11 @@ end
 export visibility_steering_sdp
 
 function visibility_steering_cr(
-    ρ::AbstractMatrix,
+    ρ::AbstractMatrix{T},
     polytope::Vector{<:Vector{<:Real}} = polytope_spherical_covering(92);
     upper = false,
-    solver = Mosek.Optimizer
-)
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number}
     n = length(polytope)
     if upper
         s = shrinking_factor(polytope)
@@ -149,8 +149,8 @@ function visibility_steering_cr(
     ρ = F * ρ * F
     ρ ./= tr(ρ)
 
-    a = bloch_vector(partial_trace(ρ, 2, [2,2]))
-    T = [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
+    a = bloch_vector(partial_trace(ρ, 2, [2, 2]))
+    C = [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
 
     model = Model(solver)
     set_silent(model)
@@ -162,7 +162,7 @@ function visibility_steering_cr(
         for j ∈ (i+1):(n-1)
             for k ∈ (j+1):n
                 normal, offset = plane([polytope[i], polytope[j], polytope[k]])
-                denominator = norm(-offset .* a .+ T * normal)
+                denominator = norm(-offset .* a .+ C * normal)
                 b = zero(typeof(1*probs[1]))
                 for l in 1:n
                     add_to_expression!(b, probs[l], abs(-offset + dot(normal, polytope[l])) / denominator)
@@ -179,7 +179,14 @@ function visibility_steering_cr(
     is_solved_and_feasible(model) || error(raw_status(model))
     return objective_value(model)
 end
-visibility_steering_cr(ρ::AbstractMatrix, polytope::Vector{<:AbstractMatrix}; upper = false, solver = Mosek.Optimizer) = visibility_steering_cr(ρ, bloch_vector.(polytope); upper, solver)
+function visibility_steering_cr(
+    ρ::AbstractMatrix{T},
+    polytope::Vector{<:AbstractMatrix};
+    upper = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number}
+    return visibility_steering_cr(ρ, bloch_vector.(polytope); upper, solver)
+end
 export visibility_steering_cr
 
 #Given three points in 3d, returns the plane that passes through them

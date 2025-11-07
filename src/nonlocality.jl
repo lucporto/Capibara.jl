@@ -1,9 +1,9 @@
 function local_visibility(
-    ρ::AbstractMatrix,
+    ρ::AbstractMatrix{T},
     σ_local::Vector{<:AbstractMatrix};
     noise::AbstractMatrix = I(4)/4,
-    solver = Mosek.Optimizer
-)
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number}
     n = length(σ_local)
 
     model = Model(solver)

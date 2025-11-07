@@ -1,11 +1,11 @@
 module CAPIBARA
 
-using LinearAlgebra
 using JuMP
-using MosekTools
 using Ket
+using LinearAlgebra
 using Serialization
 
+import Hypatia
 import Polyhedra
 
 include("basic.jl")
@@ -14,6 +14,6 @@ include("measurements.jl")
 include("steering.jl")
 include("inequalities.jl")
 include("chsh.jl")
-include("nonlocaity.jl")
+include("nonlocality.jl")
 
 end # module CAPIBARA
