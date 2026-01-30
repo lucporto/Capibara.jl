@@ -1,5 +1,5 @@
 function random_projective_measurement(::Type{T}) where {T <: Number}
-    return dichotomic_measurement(ketbra(random_state_ket(T, 2)))
+    return povm_dichotomic(ketbra(random_state_ket(T, 2)))
 end
 random_projective_measurement() = random_projective_measurement(ComplexF64)
 
@@ -11,18 +11,18 @@ export random_projective_measurement
 
 #Type flexibility?
 function measurements_half_fibonacci(m::Integer)
-    return dichotomic_measurement.(bloch_operator.(half_fibonacci(m)))
+    return povm_dichotomic.(bloch_operator.(half_fibonacci(m)))
 end
 export measurements_half_fibonacci
 
 function measurements_icosahedron()
-    return dichotomic_measurement.(bloch_operator.(icosahedron()[1:6]))
+    return povm_dichotomic.(bloch_operator.(icosahedron()[1:6]))
 end
 export measurements_icosahedron
 
 function measurements_sebastien(m::Integer)
     @assert m ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
     vec = deserialize(string(@__DIR__, "/../data/measurements/sebastien_measurements$(m).dat"))
-    return dichotomic_measurement.(bloch_operator.(vec))
+    return povm_dichotomic.(bloch_operator(vec[i, :]) for i in axes(vec, 1))
 end
 export measurements_sebastien

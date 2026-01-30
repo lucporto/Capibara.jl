@@ -16,7 +16,7 @@ function steering_visibility_lp(
         polytope = bloch_operator.(bloch_vector.(polytope)/s)
     else
         s = shrinking_factor(M)
-        M = [dichotomic_measurement(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
+        M = [povm_dichotomic(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
     end
 
     model = Model(solver)
@@ -90,7 +90,7 @@ function visibility_steering_sdp(
     N = 2^m
     if !upper
         s = shrinking_factor(M)
-        M = [dichotomic_measurement(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
+        M = [povm_dichotomic(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
     end
 
     model = Model(solver)
@@ -101,12 +101,10 @@ function visibility_steering_sdp(
 
     lhs_model = [[zero(typeof(1*σ[1][1])) for _ ∈ 1:2, _ ∈ 1:2] for _ ∈ 1:2, _ ∈ 1:m]
     for λ ∈ 1:N
-        strategy = digits(λ; base = 2, pad = m)
+        strategy = digits(λ-1; base = 2, pad = m)
         for x ∈ 1:m
             a = strategy[x] + 1
-            #for i ∈ 1:2, j ∈ 1:2
             add_to_expression!.(lhs_model[a, x], σ[λ])
-            #end
         end
     end
 
