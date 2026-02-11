@@ -78,6 +78,7 @@ end
 export steering_visibility_seesaw
 
 #Review this function and think about whether it is worth using incompatibility_robustness from Ket
+#I think it is not, because of the noise models we are dealing with
 function visibility_steering_sdp(
     ρ::AbstractMatrix{T},
     M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron();
@@ -90,6 +91,7 @@ function visibility_steering_sdp(
     N = 2^m
     if !upper
         s = shrinking_factor(M)
+        #Do we want warnings here?
         M = [povm_dichotomic(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
     end
 
@@ -144,11 +146,11 @@ function visibility_steering_cr(
     end
 
     F = kron(I(2), sqrt(inv(partial_trace(ρ, 1, [2, 2]))))
-    ρ = F * ρ * F
-    ρ ./= tr(ρ)
+    new_ρ = Hermitian(F * ρ * F)
+    new_ρ /= tr(new_ρ)
 
-    a = bloch_vector(partial_trace(ρ, 2, [2, 2]))
-    C = [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
+    a = bloch_vector(partial_trace(new_ρ, 2, [2, 2]))[2:end]
+    C = [real(dot(new_ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
 
     model = Model(solver)
     set_silent(model)
@@ -183,7 +185,7 @@ function visibility_steering_cr(
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T <: Number}
-    return visibility_steering_cr(ρ, bloch_vector.(polytope); upper, solver)
+    return visibility_steering_cr(ρ, [bloch_vector(p)[2:end] for p ∈ polytope]; upper, solver)
 end
 export visibility_steering_cr
 
