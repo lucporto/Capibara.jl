@@ -2,12 +2,13 @@ function random_projective_measurement(::Type{T}) where {T <: Number}
     return povm_dichotomic(ketbra(random_state_ket(T, 2)))
 end
 random_projective_measurement() = random_projective_measurement(ComplexF64)
+export random_projective_measurement
 
-function random_projective_measurement(::Type{T}, m::Integer) where {T <: Number}
+function measurements_projective_random(::Type{T}, m::Integer) where {T <: Number}
     return [random_projective_measurement(T) for _ ∈ 1:m]
 end
-random_projective_measurement(m::Integer) = random_projective_measurement(ComplexF64, m)
-export random_projective_measurement
+measurements_projective_random(m::Integer) = measurements_projective_random(ComplexF64, m)
+export measurements_projective_random
 
 #Type flexibility?
 function measurements_half_fibonacci(m::Integer)
