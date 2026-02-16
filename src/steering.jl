@@ -146,11 +146,11 @@ function visibility_steering_cr(
     end
 
     F = kron(I(2), sqrt(inv(partial_trace(ρ, 1, [2, 2]))))
-    new_ρ = Hermitian(F * ρ * F)
-    new_ρ /= tr(new_ρ)
+    ρ = F * ρ * F
+    ρ ./= tr(ρ)
 
-    a = bloch_vector(partial_trace(new_ρ, 2, [2, 2]))[2:end]
-    C = [real(dot(new_ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
+    a = [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i)))/2 for i in 1:3]
+    C = [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
 
     model = Model(solver)
     set_silent(model)
@@ -163,7 +163,7 @@ function visibility_steering_cr(
             for k ∈ (j+1):n
                 normal, offset = plane([polytope[i], polytope[j], polytope[k]])
                 denominator = norm(-offset .* a .+ C * normal)
-                b = zero(typeof(1*probs[1]))
+                b = zero(typeof(probs[1]))
                 for l in 1:n
                     add_to_expression!(b, probs[l], abs(-offset + dot(normal, polytope[l])) / denominator)
                 end
@@ -172,7 +172,7 @@ function visibility_steering_cr(
         end
     end
     @constraint(model, sum(probs) == 1)
-    @constraint(model, sum(probs[j] * polytope[j] for j ∈ eachindex(polytope)) .== 0)
+    @constraint(model, sum(probs[j] * polytope[j] for j ∈ eachindex(polytope)) == 0)
 
     @objective(model, Max, r)
     optimize!(model)
@@ -189,7 +189,7 @@ function visibility_steering_cr(
 end
 export visibility_steering_cr
 
-#Given three points in 3d, returns the plane that passes through them
+#Given three points in 3d, returns the plane that passes through them (in the form dot(normal, x) = offset)
 function plane(points::Vector{<:Vector{<:Real}})
     a = points[2] - points[1]
     b = points[3] - points[1]
