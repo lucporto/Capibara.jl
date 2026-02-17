@@ -101,7 +101,7 @@ function visibility_steering_sdp(
     @variable(model, η)
     σ = [@variable(model, [1:2, 1:2] ∈ HermitianPSDCone()) for _ ∈ 1:N]
 
-    lhs_model = [[zero(typeof(1*σ[1][1])) for _ ∈ 1:2, _ ∈ 1:2] for _ ∈ 1:2, _ ∈ 1:m]
+    lhs_model = [[zero(typeof(σ[1][1])) for _ ∈ 1:2, _ ∈ 1:2] for _ ∈ 1:2, _ ∈ 1:m]
     for λ ∈ 1:N
         strategy = digits(λ-1; base = 2, pad = m)
         for x ∈ 1:m
@@ -161,11 +161,14 @@ function visibility_steering_cr(
     for i in 1:(n-2)
         for j ∈ (i+1):(n-1)
             for k ∈ (j+1):n
-                normal, offset = plane([polytope[i], polytope[j], polytope[k]])
-                denominator = norm(-offset .* a .+ C * normal)
+                normal, offset = plane(polytope[i], polytope[j], polytope[k])
+                tmp = C * normal
+                @. tmp = tmp - offset * a
+                factor = inv(norm(tmp))
                 b = zero(typeof(probs[1]))
                 for l in 1:n
-                    add_to_expression!(b, probs[l], abs(-offset + dot(normal, polytope[l])) / denominator)
+                    coeff = abs(-offset + dot(normal, polytope[l])) * factor
+                    add_to_expression!(b, probs[l], coeff)
                 end
                 @constraint(model, b ≥ r)
             end
@@ -190,10 +193,10 @@ end
 export visibility_steering_cr
 
 #Given three points in 3d, returns the plane that passes through them (in the form dot(normal, x) = offset)
-function plane(points::Vector{<:Vector{<:Real}})
-    a = points[2] - points[1]
-    b = points[3] - points[1]
+function plane(p1::AbstractVector{T}, p2::AbstractVector{T}, p3::AbstractVector{T}) where {T <: Real}
+    a = p2 - p1
+    b = p3 - p1
     normal = cross(a, b)
-    offset = dot(points[1], normal)
+    offset = dot(p1, normal)
     return normal, offset
 end
