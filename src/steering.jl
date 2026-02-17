@@ -186,7 +186,7 @@ function visibility_steering_cr(
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T <: Number}
-    return visibility_steering_cr(ρ, [bloch_vector(p)[2:end] for p ∈ polytope]; upper, solver)
+    return visibility_steering_cr(ρ, [SVector{3}(bloch_vector(p)[2:end]) for p ∈ polytope]; upper, solver)
 end
 export visibility_steering_cr
 
