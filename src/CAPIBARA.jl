@@ -3,6 +3,7 @@ module CAPIBARA
 using JuMP
 using Ket
 using LinearAlgebra
+using StaticArrays
 using Serialization
 
 import HiGHS
