@@ -1,48 +1,54 @@
-function icosahedron(::Type{T}) where {T <: Number}
+function polytope_icosahedron(::Type{T}) where {T <: Number}
     ϕ = (1 + sqrt(T(5))) / 2
-    vertices = [[0, 1, ϕ], [0, 1, -ϕ], [1, ϕ, 0], [1, -ϕ, 0], [ϕ, 0, 1], [ϕ, 0, -1]] ./ sqrt(2 + ϕ)
-    return vcat(vertices, -vertices)
-end
-icosahedron() = icosahedron(Float64)
-export icosahedron
+    scale = inv(sqrt(T(2) + ϕ))
+    coords = ((0, 1,  ϕ), (0, 1, -ϕ), (1, ϕ,  0), (1, -ϕ,  0), (ϕ, 0,  1), (ϕ, 0, -1))
 
-function fibonacci(::Type{T}, m::Integer) where {T <: Number}
-    vertices = Vector{Vector{T}}(undef, m)
+    verts = Vector{SVector{3,T}}(undef, 12)
+    for i in 1:6
+        v = scale * SVector{3,T}(coords[i])
+        verts[i] = v
+        verts[i + 6] = -v
+    end
+    return verts
+end
+polytope_icosahedron() = polytope_icosahedron(Float64)
+export polytope_icosahedron
+
+function polytope_fibonacci(::Type{T}, m::Integer) where {T <: Number}
+    vertices = Vector{SVector{3, T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)
     for i ∈ 1:m
         z = 1 - 2 * T(i - 1) / (m - 1)
         radius = sqrt(1 - z^2)
         θ = ϕ * (i - 1)
-        x = radius * cos(θ)
-        y = radius * sin(θ)
-        vertices[i] = [x, y, z]
+        s, c = sincos(θ)
+        vertices[i] = SVector{3, T}(radius * c, radius * s, z)
     end
     return vertices
 end
-fibonacci(m::Integer) = fibonacci(Float64, m)
-export fibonacci
+polytope_fibonacci(m::Integer) = polytope_fibonacci(Float64, m)
+export polytope_fibonacci
 
-function half_fibonacci(::Type{T}, m::Integer) where {T <: Number}
-    vertices = Vector{Vector{T}}(undef, m)
+function polytope_half_fibonacci(::Type{T}, m::Integer) where {T <: Number}
+    vertices = Vector{SVector{3, T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)
     for i ∈ 1:m
         z = 1 - T(i - 1) / (m - 1)
         radius = sqrt(1 - z^2)
         θ = ϕ * (i - 1)
-        x = radius * cos(θ)
-        y = radius * sin(θ)
-        vertices[i] = [x, y, z]
+        s, c = sincos(θ)
+        vertices[i] = SVector{3, T}(radius * c, radius * s, z)
     end
     return vertices
 end
-half_fibonacci(m::Integer) = half_fibonacci(Float64, m)
-export half_fibonacci
+polytope_half_fibonacci(m::Integer) = polytope_half_fibonacci(Float64, m)
+export polytope_half_fibonacci
 
+#How should we store our polytopes?
 function polytope_spherical_covering(::Type{T}, m::Integer) where {T <: Real}
     @assert m ∈ [72, 92, 122, 132, 162, 432, 612, 1032, 5532, 8192]
-    pol = Vector{Vector{T}}(undef, m)
-    pol .= deserialize(string(@__DIR__, "/../data/polytopes/spherical_covering$(m).dat"))
-    return pol
+    pol = deserialize(joinpath(@__DIR__, "..", "data", "polytopes", "spherical_covering$(m).dat"))
+    return SVector{3, T}.(pol)
 end
 polytope_spherical_covering(m::Integer) = polytope_spherical_covering(Float64, m)
 export polytope_spherical_covering
