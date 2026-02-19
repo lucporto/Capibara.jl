@@ -154,7 +154,7 @@ function visibility_steering_cr(
     set_silent(model)
 
     @variable(model, r)
-    @variable(model, probs[1:n] .>= 0)
+    @variable(model, probs[1:n] ≥ 0)
 
     for i in 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
         normal, offset = plane(polytope[i], polytope[j], polytope[k])
@@ -198,3 +198,52 @@ function plane(p1::SVector{3, <:Real}, p2::SVector{3, <:Real}, p3::SVector{3, <:
     offset = dot(p1, normal)
     return normal, offset
 end
+
+function visibility_steering_cr_dual(
+    ρ::AbstractMatrix{T},
+    polytope::Vector{SVector{3, T2}} = polytope_spherical_covering(92);
+    upper = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T <: Number, T2 <:Real}
+    n = length(polytope)
+    m = binomial(n, 3)
+    if upper
+        s = shrinking_factor(polytope)
+        polytope = polytope ./ s
+    end
+
+    F = kron(I(2), sqrt(inv(partial_trace(ρ, 1, [2, 2]))))
+    ρ = F * ρ * F
+    ρ ./= tr(ρ)
+
+    a = @SVector [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i))) for i in 1:3]
+    C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
+
+    model = Model(solver)
+    set_silent(model)
+
+    @variable(model, x ≥ 0)
+    @variable(model, y[1:3])
+    @variable(model, z[1:m] ≥ 0)
+
+    f = Matrix{Float64}(undef, m, n)
+    q = 1
+    for i in 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
+        normal, offset = plane(polytope[i], polytope[j], polytope[k])
+        inv_denom = inv(norm(C * normal - offset * a))
+        for p in eachindex(polytope)
+            f[q, p] = abs(dot(normal, polytope[p]) - offset) * inv_denom
+        end
+        q += 1
+    end
+    for i ∈ 1:n
+        @constraint(model, x + dot(y, polytope[1] - polytope[i]) + sum(z[q] * (f[q, 1] - f[q, i]) for q in 1:m) ≥ 0)
+    end
+    @constraint(model, sum(z) == 1)
+
+    @objective(model, Min, x + dot(y, polytope[1]) + sum(z[q] * f[q, 1] for q ∈ 1:m))
+    optimize!(model)
+    is_solved_and_feasible(model) || error(raw_status(model))
+    return objective_value(model)
+end
+export visibility_steering_cr_dual
