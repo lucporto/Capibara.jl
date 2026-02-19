@@ -1,3 +1,8 @@
+"""
+    polytope_icosahedron([T = Float64,])
+
+Produces a vector of three dimensional vectors forming an icosahedron.
+"""
 function polytope_icosahedron(::Type{T}) where {T <: Number}
     ϕ = (1 + sqrt(T(5))) / 2
     scale = inv(sqrt(T(2) + ϕ))
@@ -14,6 +19,13 @@ end
 polytope_icosahedron() = polytope_icosahedron(Float64)
 export polytope_icosahedron
 
+"""
+    polytope_fibonacci([T = Float64,] m::Integer)
+
+Produces `m` three dimensional vectors distributed in the sphere according to the Fibonacci lattice.
+
+Reference: [Fibonacci lattices](https://observablehq.com/@meetamit/fibonacci-lattices)
+"""
 function polytope_fibonacci(::Type{T}, m::Integer) where {T <: Number}
     vertices = Vector{SVector{3, T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)
@@ -29,6 +41,13 @@ end
 polytope_fibonacci(m::Integer) = polytope_fibonacci(Float64, m)
 export polytope_fibonacci
 
+"""
+    polytope_half_fibonacci([T = Float64,] m::Integer)
+
+Produces `m` three dimensional vectors distributed in the upper hemisphere of the unit sphere, with a distribution inspired by Fibonacci lattices.
+
+Reference: Porto et al., [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
+"""
 function polytope_half_fibonacci(::Type{T}, m::Integer) where {T <: Number}
     vertices = Vector{SVector{3, T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)

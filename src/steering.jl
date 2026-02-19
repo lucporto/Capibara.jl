@@ -131,6 +131,18 @@ function visibility_steering_sdp(
 end
 export visibility_steering_sdp
 
+"""
+    visibility_steering_cr(
+        ρ::AbstractMatrix{T},
+        polytope::Vector{SVector{3, T2}} = polytope_spherical_covering(92);
+        upper = false,
+        solver = Hypatia.Optimizer{Ket._solver_type(T)}) 
+
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) Id ⊗ Trₐ(ρ)` admits a local hidden state model for all dichotomic measurements.
+If `upper = true`, computes an upper bound for such an `η`.
+
+Reference: Ngyuen et. al, [arxiv:1808.09349](https://arxiv.org/abs/2311.07077)
+"""
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
     polytope::Vector{SVector{3, T2}} = polytope_spherical_covering(92);
