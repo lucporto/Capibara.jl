@@ -146,7 +146,7 @@ Reference: Ngyuen et. al, [arxiv:1808.09349](https://arxiv.org/abs/1808.09349)
 """
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
-    polytope::Vector{SVector{3,T2}} = polytope_spherical_covering(92);
+    polytope::AbstractVector{SVector{3,T2}} = polytope_spherical_covering(92);
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number,T2<:Real}
@@ -186,20 +186,26 @@ function visibility_steering_cr(
 end
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
-    polytope::Vector{<:Vector{T2}};
+    polytope::AbstractVector{<:AbstractVector{T2}};
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number,T2<:Real}
-    all(x -> x == 3, length.(polytope)) || throw(ArgumentError("The elements of polytope must be vectors of length 3"))
+    all(v -> length(v) == 3, polytope) || throw(ArgumentError("The elements of polytope must be vectors of length 3"))
     return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); upper, solver)
 end
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
-    polytope::Vector{<:AbstractMatrix};
+    polytope::AbstractVector{<:AbstractMatrix};
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number}
-    return visibility_steering_cr(ρ, [SVector{3}(bloch_vector(p)[2:end]) for p ∈ polytope]; upper, solver)
+    R = real(T)
+    vertices = Vector{SVector{3,R}}(undef, length(polytope))
+    for i ∈ eachindex(polytope)
+        b = bloch_vector(polytope[i])
+        vertices[i] = SVector{3,R}(b[2], b[3], b[4])
+    end
+    return visibility_steering_cr(ρ, vertices; upper, solver)
 end
 export visibility_steering_cr
 
@@ -214,7 +220,7 @@ end
 
 function visibility_steering_cr_dual(
     ρ::AbstractMatrix{T},
-    polytope::Vector{SVector{3,T2}} = polytope_spherical_covering(92);
+    polytope::AbstractVector{SVector{3,T2}} = polytope_spherical_covering(92);
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number,T2<:Real}
