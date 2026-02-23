@@ -79,9 +79,25 @@ export steering_visibility_seesaw
 
 #Review this function and think about whether it is worth using incompatibility_robustness from Ket
 #I think it is not, because of the noise models we are dealing with
+"""
+    visibility_steering_sdp(
+        ρ::AbstractMatrix{T},
+        M::AbstractVector{<:AbstractVector{<:AbstractMatrix}} = measurements_icosahedron();
+        noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+        upper = false,
+        certificate = false,
+        solver = Hypatia.Optimizer{Ket._solver_type(T)})
+
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements.
+If `upper = true`, computes an upper bound for such an `η`.
+
+References:
+- Hirsch, Quintino, Vertési, Pusey, Brunner [arXiv:1512.00262](https://arxiv.org/abs/1512.00262)
+- Cavalcanti, Guerini, Rabelo, Skrzypczyk [arXiv:1512.00277](https://arxiv.org/abs/1512.00277)
+"""
 function visibility_steering_sdp(
     ρ::AbstractMatrix{T},
-    M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron();
+    M::AbstractVector{<:AbstractVector{<:AbstractMatrix}} = measurements_icosahedron();
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     certificate = false,
@@ -135,18 +151,19 @@ export visibility_steering_sdp
 """
     visibility_steering_cr(
         ρ::AbstractMatrix{T},
-        polytope::Vector{SVector{3, T2}} = polytope_spherical_covering(92);
+        polytope::AbstractVector{SVector{3, T2}} = polytope_spherical_covering(92);
         upper = false,
         solver = Hypatia.Optimizer{Ket._solver_type(T)}) 
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) Id ⊗ Trₐ(ρ)` admits a local hidden state model for all dichotomic measurements.
 If `upper = true`, computes an upper bound for such an `η`.
 
-Reference: Ngyuen et. al, [arxiv:1808.09349](https://arxiv.org/abs/1808.09349)
+Reference: Ngyuen, Nguyen, Gühne, [arXiv:1808.09349](https://arxiv.org/abs/1808.09349)
 """
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
     polytope::AbstractVector{SVector{3,T2}} = polytope_spherical_covering(92);
+    return_model = false,
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number,T2<:Real}
@@ -182,20 +199,23 @@ function visibility_steering_cr(
     @objective(model, Max, r)
     optimize!(model)
     is_solved_and_feasible(model) || error(raw_status(model))
+    (!upper && return_model) && return objective_value(model), value.(probs)
     return objective_value(model)
 end
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
     polytope::AbstractVector{<:AbstractVector{T2}};
+    return_model = false,
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number,T2<:Real}
     all(v -> length(v) == 3, polytope) || throw(ArgumentError("The elements of polytope must be vectors of length 3"))
-    return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); upper, solver)
+    return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); return_model, upper, solver)
 end
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
     polytope::AbstractVector{<:AbstractMatrix};
+    return_model = false,
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number}
@@ -205,11 +225,11 @@ function visibility_steering_cr(
         b = bloch_vector(polytope[i])
         vertices[i] = SVector{3,R}(b[2], b[3], b[4])
     end
-    return visibility_steering_cr(ρ, vertices; upper, solver)
+    return visibility_steering_cr(ρ, vertices; return_model, upper, solver)
 end
 export visibility_steering_cr
 
-#Given three points in 3d, returns the plane that passes through them (in the form dot(normal, x) = offset)
+#Given three three-dimensional vectors, returns the plane that passes through them (in the form dot(normal, x) = offset)
 function plane(p1::SVector{3,<:Real}, p2::SVector{3,<:Real}, p3::SVector{3,<:Real})
     a = p2 - p1
     b = p3 - p1
@@ -217,54 +237,3 @@ function plane(p1::SVector{3,<:Real}, p2::SVector{3,<:Real}, p3::SVector{3,<:Rea
     offset = dot(p1, normal)
     return normal, offset
 end
-
-function visibility_steering_cr_dual(
-    ρ::AbstractMatrix{T},
-    polytope::AbstractVector{SVector{3,T2}} = polytope_spherical_covering(92);
-    upper = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T<:Number,T2<:Real}
-    n = length(polytope)
-    if upper
-        s = shrinking_factor(polytope)
-        polytope = polytope ./ s
-    end
-
-    F = kron(I(2), sqrt(inv(partial_trace(ρ, 1, [2, 2]))))
-    ρ = F * ρ * F
-    ρ ./= tr(ρ)
-
-    a = @SVector [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i))) for i ∈ 1:3]
-    C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i ∈ 1:3, j ∈ 1:3]
-
-    model = Model(solver)
-    set_silent(model)
-
-    @variable(model, x ≥ 0)
-    @variable(model, y[1:3])
-    @variable(model, z[1:binomial(n, 3)] ≥ 0)
-
-    f = Matrix{Float64}(undef, length(z), n)
-    q = 1
-    for i ∈ 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
-        normal, offset = plane(polytope[i], polytope[j], polytope[k])
-        inv_denom = inv(norm(C * normal - offset * a))
-        for p ∈ eachindex(polytope)
-            f[q, p] = abs(dot(normal, polytope[p]) - offset) * inv_denom
-        end
-        q += 1
-    end
-    for i ∈ 1:n
-        @constraint(
-            model,
-            x + dot(y, polytope[1] - polytope[i]) + sum(z[q] * (f[q, 1] - f[q, i]) for q ∈ axes(f, 1)) ≥ 0
-        )
-    end
-    @constraint(model, sum(z) == 1)
-
-    @objective(model, Min, x + dot(y, polytope[1]) + sum(z[q] * f[q, 1] for q ∈ axes(f, 1)))
-    optimize!(model)
-    is_solved_and_feasible(model) || error(raw_status(model))
-    return objective_value(model)
-end
-export visibility_steering_cr_dual
