@@ -1,6 +1,6 @@
 #Computes the maximum value of a CHSH of a given state (Horodecki criterion)
 function max_chsh(ρ::AbstractMatrix)
-    T = [dot(kron(pauli(i), pauli(j)), ρ) for i in 1:3, j in 1:3]
+    T = [dot(kron(pauli(i), pauli(j)), ρ) for i ∈ 1:3, j ∈ 1:3]
     λ = sort(abs.(eigvals(T*transpose(T))))
     S = 2sqrt(λ[end] + λ[end-1])
     return S

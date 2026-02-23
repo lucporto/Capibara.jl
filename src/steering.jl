@@ -6,7 +6,7 @@ function steering_visibility_lp(
     upper = false,
     certificate = false,
     solver = HiGHS.Optimizer
-) where {T <: Number}
+) where {T<:Number}
     m = length(M)
     o = length(M[1])
     n = length(polytope)
@@ -61,7 +61,7 @@ function steering_visibility_seesaw(
     tol = 10^-8,
     max_iter = 1000,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T <: Number}
+) where {T<:Number}
     η_old, W = steering_visibility_sdp(ρ, M; noise, upper = true, certificate = true, solver)
     η_new = 0
     improvement = 2 * tol
@@ -86,7 +86,7 @@ function visibility_steering_sdp(
     upper = false,
     certificate = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T <: Number}
+) where {T<:Number}
     m = length(M)
     N = 2^m
     if !upper
@@ -113,7 +113,8 @@ function visibility_steering_sdp(
     @constraint(
         model,
         ineq[a ∈ 1:2, x ∈ 1:m],
-        Hermitian(partial_trace(kron(M[x][a], I(2)) * (η * ρ + (1 - η) * noise), 1, [2, 2])) == Hermitian(lhs_model[a, x])
+        Hermitian(partial_trace(kron(M[x][a], I(2)) * (η * ρ + (1 - η) * noise), 1, [2, 2])) ==
+        Hermitian(lhs_model[a, x])
     )
 
     @objective(model, Max, η)
@@ -145,10 +146,10 @@ Reference: Ngyuen et. al, [arxiv:1808.09349](https://arxiv.org/abs/2311.07077)
 """
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
-    polytope::Vector{SVector{3, T2}} = polytope_spherical_covering(92);
+    polytope::Vector{SVector{3,T2}} = polytope_spherical_covering(92);
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T <: Number, T2 <:Real}
+) where {T<:Number,T2<:Real}
     n = length(polytope)
     if upper
         s = shrinking_factor(polytope)
@@ -159,8 +160,8 @@ function visibility_steering_cr(
     ρ = F * ρ * F
     ρ ./= tr(ρ)
 
-    a = @SVector [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i))) for i in 1:3]
-    C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
+    a = @SVector [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i))) for i ∈ 1:3]
+    C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i ∈ 1:3, j ∈ 1:3]
 
     model = Model(solver)
     set_silent(model)
@@ -168,14 +169,14 @@ function visibility_steering_cr(
     @variable(model, r)
     @variable(model, probs[1:n] ≥ 0)
 
-    for i in 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
+    for i ∈ 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
         normal, offset = plane(polytope[i], polytope[j], polytope[k])
         inv_denom = inv(norm(C * normal - offset * a))
-        @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[l] for l in 1:n) ≥ r)
+        @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[l] for l ∈ 1:n) ≥ r)
     end
     @constraint(model, sum(probs) == 1)
-    for i in 1:3
-        @constraint(model, sum(probs[j] * polytope[j][i] for j in 1:n) == 0)
+    for i ∈ 1:3
+        @constraint(model, sum(probs[j] * polytope[j][i] for j ∈ 1:n) == 0)
     end
 
     @objective(model, Max, r)
@@ -188,22 +189,22 @@ function visibility_steering_cr(
     polytope::Vector{<:Vector{T2}};
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T <: Number, T2 <:Real}
+) where {T<:Number,T2<:Real}
     all(x -> x == 3, length.(polytope)) || throw(ArgumentError("The elements of polytope must be vectors of length 3"))
-    return visibility_steering_cr(ρ, SVector{3, T2}.(polytope); upper, solver)
+    return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); upper, solver)
 end
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
     polytope::Vector{<:AbstractMatrix};
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T <: Number}
+) where {T<:Number}
     return visibility_steering_cr(ρ, [SVector{3}(bloch_vector(p)[2:end]) for p ∈ polytope]; upper, solver)
 end
 export visibility_steering_cr
 
 #Given three points in 3d, returns the plane that passes through them (in the form dot(normal, x) = offset)
-function plane(p1::SVector{3, <:Real}, p2::SVector{3, <:Real}, p3::SVector{3, <:Real})
+function plane(p1::SVector{3,<:Real}, p2::SVector{3,<:Real}, p3::SVector{3,<:Real})
     a = p2 - p1
     b = p3 - p1
     normal = cross(a, b)
@@ -213,12 +214,11 @@ end
 
 function visibility_steering_cr_dual(
     ρ::AbstractMatrix{T},
-    polytope::Vector{SVector{3, T2}} = polytope_spherical_covering(92);
+    polytope::Vector{SVector{3,T2}} = polytope_spherical_covering(92);
     upper = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T <: Number, T2 <:Real}
+) where {T<:Number,T2<:Real}
     n = length(polytope)
-    m = binomial(n, 3)
     if upper
         s = shrinking_factor(polytope)
         polytope = polytope ./ s
@@ -228,32 +228,35 @@ function visibility_steering_cr_dual(
     ρ = F * ρ * F
     ρ ./= tr(ρ)
 
-    a = @SVector [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i))) for i in 1:3]
-    C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i in 1:3, j in 1:3]
+    a = @SVector [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i))) for i ∈ 1:3]
+    C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i ∈ 1:3, j ∈ 1:3]
 
     model = Model(solver)
     set_silent(model)
 
     @variable(model, x ≥ 0)
     @variable(model, y[1:3])
-    @variable(model, z[1:m] ≥ 0)
+    @variable(model, z[1:binomial(n, 3)] ≥ 0)
 
-    f = Matrix{Float64}(undef, m, n)
+    f = Matrix{Float64}(undef, length(z), n)
     q = 1
-    for i in 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
+    for i ∈ 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
         normal, offset = plane(polytope[i], polytope[j], polytope[k])
         inv_denom = inv(norm(C * normal - offset * a))
-        for p in eachindex(polytope)
+        for p ∈ eachindex(polytope)
             f[q, p] = abs(dot(normal, polytope[p]) - offset) * inv_denom
         end
         q += 1
     end
     for i ∈ 1:n
-        @constraint(model, x + dot(y, polytope[1] - polytope[i]) + sum(z[q] * (f[q, 1] - f[q, i]) for q in 1:m) ≥ 0)
+        @constraint(
+            model,
+            x + dot(y, polytope[1] - polytope[i]) + sum(z[q] * (f[q, 1] - f[q, i]) for q ∈ axes(f, 1)) ≥ 0
+        )
     end
     @constraint(model, sum(z) == 1)
 
-    @objective(model, Min, x + dot(y, polytope[1]) + sum(z[q] * f[q, 1] for q ∈ 1:m))
+    @objective(model, Min, x + dot(y, polytope[1]) + sum(z[q] * f[q, 1] for q ∈ axes(f, 1)))
     optimize!(model)
     is_solved_and_feasible(model) || error(raw_status(model))
     return objective_value(model)
