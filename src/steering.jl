@@ -142,7 +142,7 @@ export visibility_steering_sdp
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) Id ⊗ Trₐ(ρ)` admits a local hidden state model for all dichotomic measurements.
 If `upper = true`, computes an upper bound for such an `η`.
 
-Reference: Ngyuen et. al, [arxiv:1808.09349](https://arxiv.org/abs/2311.07077)
+Reference: Ngyuen et. al, [arxiv:1808.09349](https://arxiv.org/abs/1808.09349)
 """
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
