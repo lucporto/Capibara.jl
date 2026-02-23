@@ -1,5 +1,5 @@
 """
-    polytope_icosahedron([T = Float64,])
+    polytope_icosahedron([T = Float64])
 
 Produces a vector of three dimensional vectors forming an icosahedron.
 """
@@ -46,7 +46,9 @@ export polytope_fibonacci
 
 Produces `m` three dimensional vectors distributed in the upper hemisphere of the unit sphere, with a distribution inspired by Fibonacci lattices.
 
-Reference: Porto et al., [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
+References:
+- [Fibonacci lattices](https://observablehq.com/@meetamit/fibonacci-lattices)
+- Porto, Désignolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
 """
 function polytope_half_fibonacci(::Type{T}, m::Integer) where {T<:Number}
     vertices = Vector{SVector{3,T}}(undef, m)

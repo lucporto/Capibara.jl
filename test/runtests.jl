@@ -6,4 +6,5 @@ using Test
 
 include("basic.jl")
 include("polytopes.jl")
+include("measurements.jl")
 include("steering.jl")

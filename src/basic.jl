@@ -9,7 +9,7 @@ end
 export steering_assemblage
 
 """
-    shrinking_factor(vertices::AbstractVector{<:AbstractVector{T}}) where {T<:Real}
+    shrinking_factor(vertices::AbstractVector{<:AbstractVector{T}})
 
 Computes the radius of the largest sphere contained in the polytope formed by `vertices`.
 """
