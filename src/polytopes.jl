@@ -68,6 +68,8 @@ export polytope_half_fibonacci
 #How should we store our polytopes?
 function polytope_spherical_covering(m::Integer)
     @assert m ∈ [72, 92, 122, 132, 162, 432, 612, 1032, 5532, 8192]
-    return deserialize(joinpath(@__DIR__, "..", "data", "polytopes", "spherical_covering$(m).dat"))::Vector{SVector{3, Float64}}
+    return deserialize(
+        joinpath(@__DIR__, "..", "data", "polytopes", "spherical_covering$(m).dat")
+    )::Vector{SVector{3,Float64}}
 end
 export polytope_spherical_covering
