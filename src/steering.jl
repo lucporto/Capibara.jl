@@ -93,13 +93,14 @@ function visibility_steering_sdp(
     σ::AbstractMatrix{<:AbstractMatrix{T1}},
     σ_noise::AbstractMatrix{<:AbstractMatrix{T2}};
     return_variables = false,
+    verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
 ) where {T1<:Number, T2<:Number}
     o, m = size(σ)
     d = size(σ[1], 1)
 
     model = Model(solver)
-    set_silent(model)
+    verbose || set_silent(model)
 
     X = [@variable(model, [1:d, 1:d] ∈ HermitianMatrixSpace()) for a ∈ 1:o, x ∈ 1:m]
     jumpT = typeof(real(1 * X[1, 1][1]))
@@ -131,11 +132,12 @@ end
 function visibility_steering_sdp(
     σ::AbstractMatrix{<:AbstractMatrix{T}},
     return_variables = false,
+    verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number}
     o, m = size(σ)
     d = size(σ[1], 1)
-    return visibility_steering_sdp(σ, [tr(σ[a,x]) * I(d) / d for a ∈ 1:o, x ∈ 1:m]; return_variables, solver)
+    return visibility_steering_sdp(σ, [tr(σ[a,x]) * I(d) / d for a ∈ 1:o, x ∈ 1:m]; return_variables, verbose, solver)
 end
 
 """
@@ -160,6 +162,7 @@ function visibility_steering_sdp(
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     return_certificate = false,
+    verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
 ) where {T1<:Number, T2<:Number}
     newM = if upper
@@ -172,14 +175,14 @@ function visibility_steering_sdp(
     σ_noise = steering_assemblage(noise, newM)
     
     if return_certificate
-        η, lhs_model, witness = visibility_steering_sdp(σ, σ_noise; return_variables = true, solver)
+        η, lhs_model, witness = visibility_steering_sdp(σ, σ_noise; return_variables = true, verbose, solver)
         if upper
             return η, witness
         else
             return η, lhs_model
         end
     else
-        return visibility_steering_sdp(σ, σ_noise; return_variables = false, solver)
+        return visibility_steering_sdp(σ, σ_noise; return_variables = false, verbose, solver)
     end
 end
 export visibility_steering_sdp
@@ -207,6 +210,7 @@ function visibility_steering_cr(
     verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(real(T1), T2))}
 ) where {T1<:Number,T2<:Real}
+    @assert size(ρ) == (4,4)
     n = length(polytope)
     if upper
         s = shrinking_factor(polytope)
@@ -221,7 +225,7 @@ function visibility_steering_cr(
     C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i ∈ 1:3, j ∈ 1:3]
 
     model = Model(solver)
-    !verbose && set_silent(model)
+    verbose || set_silent(model)
 
     @variable(model, r)
     @variable(model, probs[1:n] ≥ 0)
@@ -243,25 +247,26 @@ function visibility_steering_cr(
     return objective_value(model)
 end
 function visibility_steering_cr(
-    ρ::AbstractMatrix{T},
+    ρ::AbstractMatrix{T1},
     polytope::AbstractVector{<:AbstractVector{T2}};
     return_model = false,
     upper = false,
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T<:Number,T2<:Real}
-    all(v -> length(v) == 3, polytope) || throw(ArgumentError("The elements of polytope must be vectors of length 3"))
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(real(T1), T2))}
+) where {T1<:Number,T2<:Real}
+    @assert all(v -> length(v) == 3, polytope)
     return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); return_model, upper, verbose, solver)
 end
 function visibility_steering_cr(
-    ρ::AbstractMatrix{T},
-    polytope::AbstractVector{<:AbstractMatrix};
+    ρ::AbstractMatrix{T1},
+    polytope::AbstractVector{<:AbstractMatrix{T2}};
     return_model = false,
     upper = false,
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T<:Number}
-    R = real(T)
+    solver = Hypatia.Optimizer{Ket._solver_type(real(promote_type(T1, T2)))}
+) where {T1<:Number, T2<:Number}
+    @assert all(v -> size(v) == (2,2), polytope)
+    R = real(promote_type(T1, T2))
     vertices = Vector{SVector{3,R}}(undef, length(polytope))
     for i ∈ eachindex(polytope)
         b = bloch_vector(polytope[i])
