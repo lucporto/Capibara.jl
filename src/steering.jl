@@ -77,16 +77,75 @@ function steering_visibility_seesaw(
 end
 export steering_visibility_seesaw
 
-#Review this function and think about whether it is worth using incompatibility_robustness from Ket
-#I think it is not, because of the noise models we are dealing with
 """
     visibility_steering_sdp(
-        ρ::AbstractMatrix{T},
-        M::AbstractVector{<:AbstractVector{<:AbstractMatrix}} = measurements_icosahedron();
+        σ::AbstractMatrix{<:AbstractMatrix{T1}},
+        σ_noise::AbstractMatrix{<:AbstractMatrix{T2}};
+        return_variables = false,
+        solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))})
+
+Computes the maximum `η` for which the steering assemblage `η * σ + (1 - η) σ_noise` admits a local hidden state model. If `σ_noise` is not given, assumes depolarizing noise.
+If `return_variables = true`, also returns a local hidden state model and a steering witness.
+
+Reference: Skrzypczyk, Navascues, Cavalcanti, [arXiv:1311.4590](https://arxiv.org/abs/1311.4590)
+"""
+function visibility_steering_sdp(
+    σ::AbstractMatrix{<:AbstractMatrix{T1}},
+    σ_noise::AbstractMatrix{<:AbstractMatrix{T2}};
+    return_variables = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
+) where {T1<:Number, T2<:Number}
+    o, m = size(σ)
+    d = size(σ[1], 1)
+
+    model = Model(solver)
+    set_silent(model)
+
+    X = [@variable(model, [1:d, 1:d] ∈ HermitianMatrixSpace()) for a ∈ 1:o, x ∈ 1:m]
+    jumpT = typeof(real(1 * X[1, 1][1]))
+    lhs = zero(jumpT)
+    rhs = zero(jumpT)
+
+    add_to_expression!(lhs, 1)
+    for x ∈ 1:m, a ∈ 1:o
+        add_to_expression!(lhs, dot(X[a, x], σ[a, x]))
+        add_to_expression!(rhs, dot(X[a, x], σ_noise[a, x]))
+    end
+
+    @constraint(model, lhs == rhs)
+    con = @constraint(
+        model,
+        [j ∈ CartesianIndices(ntuple(x -> o, m))],
+        sum(X[j.I[x], x] for x ∈ 1:m) ∈ HermitianPSDCone()
+    )
+
+    @objective(model, Min, lhs)
+    optimize!(model)
+    is_solved_and_feasible(model) || @warn raw_status(model)
+    if return_variables
+        return objective_value(model), dual.(con), -value.(X)
+    else
+        return objective_value(model)
+    end
+end
+function visibility_steering_sdp(
+    σ::AbstractMatrix{<:AbstractMatrix{T}},
+    return_variables = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(T)}
+) where {T<:Number}
+    o, m = size(σ)
+    d = size(σ[1], 1)
+    return visibility_steering_sdp(σ, [tr(σ[a,x]) * I(d) / d for a ∈ 1:o, x ∈ 1:m]; return_variables, solver)
+end
+
+"""
+    visibility_steering_sdp(
+        ρ::AbstractMatrix{T1},
+        M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
         noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
         upper = false,
-        certificate = false,
-        solver = Hypatia.Optimizer{Ket._solver_type(T)})
+        return_certificate = false,
+        solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))})
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements.
 If `upper = true`, computes an upper bound for such an `η`.
@@ -96,54 +155,31 @@ References:
 - Cavalcanti, Guerini, Rabelo, Skrzypczyk [arXiv:1512.00277](https://arxiv.org/abs/1512.00277)
 """
 function visibility_steering_sdp(
-    ρ::AbstractMatrix{T},
-    M::AbstractVector{<:AbstractVector{<:AbstractMatrix}} = measurements_icosahedron();
+    ρ::AbstractMatrix{T1},
+    M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
-    certificate = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T<:Number}
-    m = length(M)
-    N = 2^m
-    if !upper
+    return_certificate = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
+) where {T1<:Number, T2<:Number}
+    newM = if upper
+        M
+    else
         s = shrinking_factor(M)
-        #Do we want warnings here?
-        M = [povm_dichotomic(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
+        [[M[x][a] / s + (1-1/s)*tr(M[x][a])*I(2)/2 for a ∈ eachindex(M[x])] for x ∈ eachindex(M)]
     end
-
-    model = Model(solver)
-    set_silent(model)
-
-    @variable(model, η)
-    σ = [@variable(model, [1:2, 1:2] ∈ HermitianPSDCone()) for _ ∈ 1:N]
-
-    lhs_model = [[zero(typeof(σ[1][1])) for _ ∈ 1:2, _ ∈ 1:2] for _ ∈ 1:2, _ ∈ 1:m]
-    for λ ∈ 1:N
-        strategy = digits(λ-1; base = 2, pad = m)
-        for x ∈ 1:m
-            a = strategy[x] + 1
-            add_to_expression!.(lhs_model[a, x], σ[λ])
-        end
-    end
-
-    @constraint(
-        model,
-        ineq[a ∈ 1:2, x ∈ 1:m],
-        Hermitian(partial_trace(kron(M[x][a], I(2)) * (η * ρ + (1 - η) * noise), 1, [2, 2])) ==
-        Hermitian(lhs_model[a, x])
-    )
-
-    @objective(model, Max, η)
-    optimize!(model)
-    is_solved_and_feasible(model) || error(raw_status(model))
-    if certificate
+    σ = steering_assemblage(ρ, newM)
+    σ_noise = steering_assemblage(noise, newM)
+    
+    if return_certificate
+        η, lhs_model, witness = visibility_steering_sdp(σ, σ_noise; return_variables = true, solver)
         if upper
-            return objective_value(model), -dual.(ineq)
+            return η, witness
         else
-            return objective_value(model), value.(σ)
+            return η, lhs_model
         end
     else
-        return objective_value(model)
+        return visibility_steering_sdp(σ, σ_noise; return_variables = false, solver)
     end
 end
 export visibility_steering_sdp
@@ -152,21 +188,25 @@ export visibility_steering_sdp
     visibility_steering_cr(
         ρ::AbstractMatrix{T},
         polytope::AbstractVector{SVector{3, T2}} = polytope_spherical_covering(92);
+        return_model = false,
         upper = false,
+        verbose = false,
         solver = Hypatia.Optimizer{Ket._solver_type(T)}) 
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) Id ⊗ Trₐ(ρ)` admits a local hidden state model for all dichotomic measurements.
 If `upper = true`, computes an upper bound for such an `η`.
+If `return_model = true`, returns a local hidden state model, based on the states of `polytope`.
 
 Reference: Ngyuen, Nguyen, Gühne, [arXiv:1808.09349](https://arxiv.org/abs/1808.09349)
 """
 function visibility_steering_cr(
-    ρ::AbstractMatrix{T},
+    ρ::AbstractMatrix{T1},
     polytope::AbstractVector{SVector{3,T2}} = polytope_spherical_covering(92);
     return_model = false,
     upper = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(T)}
-) where {T<:Number,T2<:Real}
+    verbose = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(real(T1), T2))}
+) where {T1<:Number,T2<:Real}
     n = length(polytope)
     if upper
         s = shrinking_factor(polytope)
@@ -181,7 +221,7 @@ function visibility_steering_cr(
     C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i ∈ 1:3, j ∈ 1:3]
 
     model = Model(solver)
-    set_silent(model)
+    !verbose && set_silent(model)
 
     @variable(model, r)
     @variable(model, probs[1:n] ≥ 0)
@@ -198,7 +238,7 @@ function visibility_steering_cr(
 
     @objective(model, Max, r)
     optimize!(model)
-    is_solved_and_feasible(model) || error(raw_status(model))
+    is_solved_and_feasible(model) || @warn raw_status(model)
     (!upper && return_model) && return objective_value(model), value.(probs)
     return objective_value(model)
 end
@@ -207,16 +247,18 @@ function visibility_steering_cr(
     polytope::AbstractVector{<:AbstractVector{T2}};
     return_model = false,
     upper = false,
+    verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number,T2<:Real}
     all(v -> length(v) == 3, polytope) || throw(ArgumentError("The elements of polytope must be vectors of length 3"))
-    return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); return_model, upper, solver)
+    return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); return_model, upper, verbose, solver)
 end
 function visibility_steering_cr(
     ρ::AbstractMatrix{T},
     polytope::AbstractVector{<:AbstractMatrix};
     return_model = false,
     upper = false,
+    verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number}
     R = real(T)
@@ -225,7 +267,7 @@ function visibility_steering_cr(
         b = bloch_vector(polytope[i])
         vertices[i] = SVector{3,R}(b[2], b[3], b[4])
     end
-    return visibility_steering_cr(ρ, vertices; return_model, upper, solver)
+    return visibility_steering_cr(ρ, vertices; return_model, upper, verbose, solver)
 end
 export visibility_steering_cr
 

@@ -1,3 +1,11 @@
+@testset "Steering visibility SDP" begin
+    M = measurements_projective_random(5)
+    ir = 1 / (1 + incompatibility_robustness(M; noise = "depolarizing"))
+    @test visibility_steering_sdp(steering_assemblage(state_phiplus(), M)) ≈ ir
+    @test visibility_steering_sdp(state_phiplus(), M; noise = I(4)/4, upper = true) ≈ ir
+    @test visibility_steering_sdp(state_phiplus(), M; noise = I(4)/4) ≈ ir * shrinking_factor(M)
+end
+
 @testset "Critical radius" begin
     pol_icosahedron = polytope_icosahedron()
     ρ = state_phiplus()
