@@ -6,10 +6,10 @@ Applies the dichotomic measurements `M` on Alice's share of a two-qubit state `�
 function steering_assemblage(
     ρ::AbstractMatrix{T1},
     M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}}
-) where {T1, T2}
+) where {T1,T2}
     m = length(M)
     T = promote_type(T1, T2)
-    σ = Matrix{Hermitian{T, Matrix{T}}}(undef, 2, m)
+    σ = Matrix{Hermitian{T,Matrix{T}}}(undef, 2, m)
     for x ∈ 1:m, a ∈ 1:2
         A = zeros(T, 2, 2)
         for j ∈ 1:2, i ∈ 1:j, k ∈ 1:2, l ∈ 1:2

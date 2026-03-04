@@ -64,10 +64,9 @@ function optimize_measurements(
     else
         for x ∈ axes(W, 2)
             Δ_W = W_reduced[1, x] - W_reduced[2, x]
-            score += max(0, tr(Δ_W), eigmax(Δ_W)) + tr(W_reduced[2,x])
+            score += max(0, tr(Δ_W), eigmax(Δ_W)) + tr(W_reduced[2, x])
         end
         return score
     end
-    
 end
 export optimize_measurements

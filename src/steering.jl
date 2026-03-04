@@ -75,7 +75,7 @@ function visibility_steering_seesaw(
     return_variables = false,
     verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
-) where {T1<:Number, T2<:Number}
+) where {T1<:Number,T2<:Number}
     η_old, W = visibility_steering_sdp(ρ, M; noise, upper = true, return_certificate = true, solver)
     R = typeof(η_old)
     η_new = zero(R)
