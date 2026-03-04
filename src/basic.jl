@@ -9,11 +9,15 @@ function steering_assemblage(
 ) where {T1, T2}
     m = length(M)
     T = promote_type(T1, T2)
-    σ = [zeros(T, 2, 2) for a ∈ 1:2, x ∈ 1:m]
-    for x ∈ 1:m, a ∈ 1:2, i ∈ 1:2, j ∈ 1:2, k ∈ 1:2, l ∈ 1:2
-        σ[a, x][i, j] += M[x][a][k, l] * ρ[2*(l-1)+i, 2*(k-1)+j]
+    σ = Matrix{Hermitian{T, Matrix{T}}}(undef, 2, m)
+    for x ∈ 1:m, a ∈ 1:2
+        A = zeros(T, 2, 2)
+        for j ∈ 1:2, i ∈ 1:j, k ∈ 1:2, l ∈ 1:2
+            A[i, j] += M[x][a][k, l] * ρ[2*(l-1)+i, 2*(k-1)+j]
+        end
+        σ[a, x] = Hermitian(A)
     end
-    return Hermitian.(σ)
+    return σ
 end
 export steering_assemblage
 
