@@ -49,7 +49,7 @@ measurements_half_fibonacci(m::Integer) = measurements_half_fibonacci(ComplexF64
 export measurements_half_fibonacci
 
 """
-    measurements_sebastien(m::Integer)
+    measurements_polyhedronisme(m::Integer)
 
 Produces a vector of `m` qubit projective measurements, with a distribution in the Bloch sphere obtained with the following recipes:
 - `m=6`, `η≈0.794654`: SI
@@ -68,13 +68,13 @@ Produces a vector of `m` qubit projective measurements, with a distribution in t
 - `m=406`, `η≈0.996861`: Icc10c17c (better than Icccc reaching `0.996786`)
 - `m=1216`, `η≈0.998936`: Iccccc
 
-Structures starting with `S` are obtained with [polyhedronisme](https://github.com/sebastiendesignolle/polyhedronisme) and can be directly visualized there.
+Structures starting with `S` are obtained with [polyhedronisme](https://github.com/sebastiendesignolle/polyhedronisme) and can be visualized there directly.
 
 Structures starting with `Ic` correspond to the icosahedron augmented with the repeated addition of the renormalized centers of the faces, by default their gravity center, and sometimes more exotic ones indicated by their [ETC](https://faculty.evansville.edu/ck6/encyclopedia/ETC.html) reference, see [Wikipedia](https://en.wikipedia.org/wiki/Triangle_center#Classical_triangle_centers).
 """
-function measurements_sebastien(m::Integer)
+function measurements_polyhedronisme(m::Integer)
     @assert m ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
-    vec = deserialize(string(@__DIR__, "/../data/measurements/sebastien_measurements$(m).dat"))
+    vec = deserialize(string(@__DIR__, "/../data/measurements/measurements_polyhedronisme$(m).dat"))
     return povm_dichotomic.(bloch_operator(vec[i, :]) for i ∈ axes(vec, 1))
 end
-export measurements_sebastien
+export measurements_polyhedronisme
