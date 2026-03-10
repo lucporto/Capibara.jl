@@ -26,18 +26,18 @@ end
 export unsteerable_bound
 
 """
-    optimize_measurements(ρ::AbstractMatrix{T1}, W::AbstractMatrix{<:AbstractMatrix{T2}}; return_measurements = true)
+    inequality_score(ρ::AbstractMatrix{T1}, W::AbstractMatrix{<:AbstractMatrix{T2}}; return_measurements = false)
 
 Computes the maximum value of the steering witness `W` with the given state `ρ`.
 If `return_measurements = true`, also returns the optimal measurements.
 """
-function optimize_measurements(
+function inequality_score(
     ρ::AbstractMatrix{T1},
     W::AbstractMatrix{<:AbstractMatrix{T2}};
-    return_measurements = true
+    return_measurements = false
 ) where {T1<:Number,T2<:Number}
     ρ = permute_systems(ρ, [2, 1], [2, 2])
-    W_reduced = steering_assemblage(ρ, collect.(eachcol(W)))
+    W_reduced = steering_assemblage(ρ, eachcol(W))
     score = zero(real(promote_type(T1, T2)))
     if return_measurements
         M = [[Hermitian(zeros(promote_type(T1, T2), 2, 2)) for a ∈ axes(W, 1)] for x ∈ axes(W, 2)]
@@ -46,12 +46,10 @@ function optimize_measurements(
             Δ_W = W_reduced[1, x] - W_reduced[2, x]
             eig_decomp = eigen(Δ_W)
             max_eig = eig_decomp.values[end]
-            if max_eig < 0
-                M[x][1] = 0
-            else
+            if max_eig ≥ 0
                 trΔ_W = tr(Δ_W)
                 if max_eig < trΔ_W
-                    M[x][1] = I(2)
+                    M[x][1].data .= I(2)
                     score += trΔ_W
                 else
                     M[x][1] = ketbra(eig_decomp.vectors[:, end])
@@ -69,4 +67,4 @@ function optimize_measurements(
         return score
     end
 end
-export optimize_measurements
+export inequality_score

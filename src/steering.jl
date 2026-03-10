@@ -83,7 +83,7 @@ function visibility_steering_seesaw(
     n_iter = 0
     while (decrease > min_decrease) && (n_iter < max_iter)
         verbose && println(η_old)
-        _, M = optimize_measurements(ρ, W; return_measurements = true)
+        _, M = inequality_score(ρ, W; return_measurements = true)
         η_new, W = visibility_steering_sdp(ρ, M; noise, upper = true, return_certificate = true, solver)
         decrease = abs(η_new - η_old)
         n_iter += 1
