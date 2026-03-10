@@ -98,7 +98,7 @@ end
 export visibility_steering_seesaw
 
 """
-    visibility_steering_sdp(
+    _visibility_steering_assemblage(
         σ::AbstractMatrix{<:AbstractMatrix{T1}},
         σ_noise::AbstractMatrix{<:AbstractMatrix{T2}};
         return_variables = false,
@@ -111,7 +111,7 @@ If `return_variables = true`, also returns a local hidden state model and a stee
 
 Reference: Skrzypczyk, Navascues, Cavalcanti, [arXiv:1311.4590](https://arxiv.org/abs/1311.4590)
 """
-function visibility_steering_sdp(
+function _visibility_steering_assemblage(
     σ::AbstractMatrix{<:AbstractMatrix{T1}},
     σ_noise::AbstractMatrix{<:AbstractMatrix{T2}};
     return_variables = false,
@@ -151,15 +151,15 @@ function visibility_steering_sdp(
         return objective_value(model)
     end
 end
-function visibility_steering_sdp(
-    σ::AbstractMatrix{<:AbstractMatrix{T}},
+function _visibility_steering_assemblage(
+    σ::AbstractMatrix{<:AbstractMatrix{T}};
     return_variables = false,
     verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(T)}
 ) where {T<:Number}
     o, m = size(σ)
     d = size(σ[1], 1)
-    return visibility_steering_sdp(σ, [tr(σ[a, x]) * I(d) / d for a ∈ 1:o, x ∈ 1:m]; return_variables, verbose, solver)
+    return _visibility_steering_assemblage(σ, [tr(σ[a, x]) * I(d) / d for a ∈ 1:o, x ∈ 1:m]; return_variables, verbose, solver)
 end
 
 """
@@ -198,14 +198,14 @@ function visibility_steering_sdp(
     σ_noise = steering_assemblage(noise, newM)
 
     if return_certificate
-        η, lhs_model, witness = visibility_steering_sdp(σ, σ_noise; return_variables = true, verbose, solver)
+        η, lhs_model, witness = _visibility_steering_assemblage(σ, σ_noise; return_variables = true, verbose, solver)
         if upper
             return η, witness
         else
             return η, lhs_model
         end
     else
-        return visibility_steering_sdp(σ, σ_noise; return_variables = false, verbose, solver)
+        return _visibility_steering_assemblage(σ, σ_noise; return_variables = false, verbose, solver)
     end
 end
 export visibility_steering_sdp

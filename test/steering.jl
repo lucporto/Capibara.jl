@@ -1,11 +1,9 @@
 @testset "Steering visibility: SDP" begin
     M = measurements_projective_random(5)
     ρ = state_phiplus()
-    σ = steering_assemblage(ρ, M)
     ir = 1 / (1 + incompatibility_robustness(M; noise = "depolarizing"))
     v_lower = visibility_steering_sdp(ρ, M)
     v_upper = visibility_steering_sdp(ρ, M; upper = true)
-    @test visibility_steering_sdp(σ) ≈ ir
     @test v_upper ≈ ir
     @test v_lower ≈ ir * shrinking_factor(M)
 end
