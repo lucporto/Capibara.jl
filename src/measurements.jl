@@ -39,7 +39,7 @@ Produces a vector of `m` qubit projective measurements, with a distribution in t
 
 References:
 - [Fibonacci lattices](https://observablehq.com/@meetamit/fibonacci-lattices)
-- Porto, Désignolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
+- Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
 """
 function measurements_half_fibonacci(::Type{T}, m::Integer) where {T<:Number}
     pol = polytope_half_fibonacci(real(T), m)
@@ -48,7 +48,30 @@ end
 measurements_half_fibonacci(m::Integer) = measurements_half_fibonacci(ComplexF64, m)
 export measurements_half_fibonacci
 
-#How should we store our measurements/polytopes?
+"""
+    measurements_sebastien(m::Integer)
+
+Produces a vector of `m` qubit projective measurements, with a distribution in the Bloch sphere obtained with the following recipes:
+- `m=6`, `η≈0.794654`: SI
+- `m=16`, `η≈0.922602`: Ic
+- `m=21`, `η≈0.934172`: SAuI
+- `m=25`, `η≈0.945677`: SA2ukC
+- `m=31`, `η≈0.947140`: SdbD
+- `m=33`, `η≈0.954375`: SASuSAuO
+- `m=46`, `η≈0.971647`: Su3I (better than Icc reaching `0.971525`)
+- `m=61`, `η≈0.979194`: SASuSkD
+- `m=81`, `η≈0.983717`: SASuSuI
+- `m=97`, `η≈0.985779`: SA2SuSAukSC
+- `m=136`, `η≈0.990681`: Icc10c (better than Iccc reaching `0.990537`)
+- `m=181`, `η≈0.992941`: SdStSuSkD
+- `m=321`, `η≈0.995889`: SAuSASuSAuI
+- `m=406`, `η≈0.996861`: Icc10c17c (better than Icccc reaching `0.996786`)
+- `m=1216`, `η≈0.998936`: Iccccc
+
+Structures starting with `S` are obtained with [polyhedronisme](https://github.com/sebastiendesignolle/polyhedronisme) and can be directly visualized there.
+
+Structures starting with `Ic` correspond to the icosahedron augmented with the repeated addition of the renormalized centers of the faces, by default their gravity center, and sometimes more exotic ones indicated by their [ETC](https://faculty.evansville.edu/ck6/encyclopedia/ETC.html) reference, see [Wikipedia](https://en.wikipedia.org/wiki/Triangle_center#Classical_triangle_centers).
+"""
 function measurements_sebastien(m::Integer)
     @assert m ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
     vec = deserialize(string(@__DIR__, "/../data/measurements/sebastien_measurements$(m).dat"))
