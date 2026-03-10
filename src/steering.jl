@@ -253,8 +253,9 @@ function visibility_steering_cr(
     @variable(model, r)
     @variable(model, probs[1:n] ≥ 0)
 
-    for i ∈ 1:(n-2), j ∈ (i+1):(n-1), k ∈ (j+1):n
-        normal, offset = plane(polytope[i], polytope[j], polytope[k])
+    normal = zeros(T2, 3)
+    for i ∈ 1:n, j ∈ (i+1):n, k ∈ (j+1):n
+        offset = plane!(normal, polytope[i], polytope[j], polytope[k])
         inv_denom = inv(norm(C * normal - offset * a))
         @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[l] for l ∈ 1:n) ≥ r)
     end
@@ -300,10 +301,9 @@ end
 export visibility_steering_cr
 
 #Given three three-dimensional vectors, returns the plane that passes through them (in the form dot(normal, x) = offset)
-function plane(p1::SVector{3,<:Real}, p2::SVector{3,<:Real}, p3::SVector{3,<:Real})
-    a = p2 - p1
-    b = p3 - p1
-    normal = cross(a, b)
-    offset = dot(p1, normal)
-    return normal, offset
+function plane!(normal, p1::SVector{3,<:Real}, p2::SVector{3,<:Real}, p3::SVector{3,<:Real})
+    normal[1] = (p2[2]-p1[2])*(p3[3]-p1[3])-(p2[3]-p1[3])*(p3[2]-p1[2])
+    normal[2] = (p2[3]-p1[3])*(p3[1]-p1[1])-(p2[1]-p1[1])*(p3[3]-p1[3])
+    normal[3] = (p2[1]-p1[1])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[1]-p1[1])
+    return dot(p1, normal)
 end
