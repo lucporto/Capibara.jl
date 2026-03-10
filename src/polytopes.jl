@@ -44,11 +44,11 @@ export polytope_fibonacci
 """
     polytope_half_fibonacci([T = Float64,] m::Integer)
 
-Produces `m` three dimensional vectors distributed in the upper hemisphere of the unit sphere, with a distribution inspired by Fibonacci lattices.
+Produces `m` three-dimensional vectors distributed in the upper hemisphere of the unit sphere, with a distribution inspired by Fibonacci lattices.
 
 References:
 - [Fibonacci lattices](https://observablehq.com/@meetamit/fibonacci-lattices)
-- Porto, Désignolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
+- Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
 """
 function polytope_half_fibonacci(::Type{T}, m::Integer) where {T<:Number}
     vertices = Vector{SVector{3,T}}(undef, m)
@@ -65,7 +65,12 @@ end
 polytope_half_fibonacci(m::Integer) = polytope_half_fibonacci(Float64, m)
 export polytope_half_fibonacci
 
-#How should we store our polytopes?
+"""
+    polytope_spherical_covering(m::Integer)
+
+Produces `m` three-dimensional vectors distributed according to the best spherical covering found by [Sloane](http://neilsloane.com/icosahedral.codes/).
+The input `m` must be in [`72`, `92`, `122`, `132`, `162`, `432`, `612`, `1032`, `5532`, `8192`].
+"""
 function polytope_spherical_covering(m::Integer)
     @assert m ∈ [72, 92, 122, 132, 162, 432, 612, 1032, 5532, 8192]
     return deserialize(
