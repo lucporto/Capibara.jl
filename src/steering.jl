@@ -244,8 +244,8 @@ function visibility_steering_cr(
     ρ = F * ρ * F
     ρ ./= tr(ρ)
 
-    a = @SVector [real(dot(partial_trace(ρ, 2, [2, 2]), pauli(i))) for i ∈ 1:3]
-    C = @SMatrix [real(dot(ρ, kron(pauli(i), pauli(j)))) for i ∈ 1:3, j ∈ 1:3]
+    a = SVector{3}(bloch_vector(partial_trace(ρ, 2, [2, 2]))[2:end])
+    C = @SMatrix [real(dot(ρ, pauli(T1, [i, j]))) for i ∈ 1:3, j ∈ 1:3]
 
     model = Model(solver)
     verbose || set_silent(model)
