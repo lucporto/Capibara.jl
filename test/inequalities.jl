@@ -1,5 +1,5 @@
 @testset "Inequalities" begin
-    ρ = state_phiplus()
+    ρ = random_state(4)
     M = measurements_half_fibonacci(6)
     v_upper, W = visibility_steering_sdp(ρ, M; upper = true, return_certificate = true)
     violation = dot(steering_assemblage(ρ, M), W)
