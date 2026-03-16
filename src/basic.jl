@@ -1,19 +1,28 @@
 """
-    steering_assemblage(ρ::AbstractMatrix, M::Vector{<:Vector{<:AbstractMatrix}})
+    steering_assemblage(
+    ρ::AbstractMatrix{T1},
+    M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}},
+    dims::AbstractVector{<:Integer} = Ket._equal_sizes(ρ)
+)
 
-Applies the dichotomic measurements `M` on Alice's share of a two-qubit state `ρ` to form a steering assemblage.
+Applies the measurements `M` on Alice's share of a bipartite state `ρ` to form a steering assemblage.
 """
 function steering_assemblage(
     ρ::AbstractMatrix{T1},
-    M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}}
+    M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}},
+    dims::AbstractVector{<:Integer} = Ket._equal_sizes(ρ)
 ) where {T1,T2}
+    dA = dims[1]
+    dB = dims[2]
     m = length(M)
+    o = length(M[1])
+    @assert all(x -> x == o, length.(M)) #For the moment, only accepts sets of measurements with the same number of outcomes
     T = promote_type(T1, T2)
-    σ = Matrix{Hermitian{T,Matrix{T}}}(undef, 2, m)
-    for x ∈ 1:m, a ∈ 1:2
-        A = zeros(T, 2, 2)
-        for j ∈ 1:2, i ∈ 1:j, k ∈ 1:2, l ∈ 1:2
-            A[i, j] += M[x][a][k, l] * ρ[2*(l-1)+i, 2*(k-1)+j]
+    σ = Matrix{Hermitian{T,Matrix{T}}}(undef, o, m)
+    for x ∈ 1:m, a ∈ 1:o
+        A = zeros(T, dB, dB)
+        for j ∈ 1:dB, i ∈ 1:j, k ∈ 1:dA, l ∈ 1:dA
+            A[i, j] += M[x][a][k, l] * ρ[dB*(l-1)+i, dB*(k-1)+j]
         end
         σ[a, x] = Hermitian(A)
     end
