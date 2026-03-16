@@ -64,7 +64,9 @@ export steering_visibility_lp
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
 )
 
-Computes an upper bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for `length(M)` dichotomic measurements.
+Computes an upper bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for `length(M)` dichotomic measurements using a seesaw algorithm.
+
+Reference: Bavaresco, Quintino, Guerini, Maciel, Cavalcanti, Terra Cunha [arXiv:1704.02994](https://arxiv.org/abs/1704.02994)
 """
 function visibility_steering_seesaw(
     ρ::AbstractMatrix{T1},
@@ -172,8 +174,9 @@ end
         verbose = false,
         solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))})
 
-Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements.
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements using the semidefinite program-based method.
 If `upper = true`, computes an upper bound for such an `η`.
+If `return_certificate = true`, returns either a local hidden state model (in case `upper = false`), or a steering witness (in case `upper = true`).
 
 References:
 - Hirsch, Quintino, Vertési, Pusey, Brunner [arXiv:1512.00262](https://arxiv.org/abs/1512.00262)
@@ -219,7 +222,7 @@ export visibility_steering_sdp
         verbose = false,
         solver = Hypatia.Optimizer{Ket._solver_type(T)}) 
 
-Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) Id ⊗ Trₐ(ρ)` admits a local hidden state model for all dichotomic measurements.
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) Id ⊗ Trₐ(ρ)` admits a local hidden state model for all dichotomic measurements using the critical radius method.
 If `upper = true`, computes an upper bound for such an `η`.
 If `return_model = true`, returns a local hidden state model, based on the states of `polytope`.
 
