@@ -72,7 +72,7 @@ Produces `m` three-dimensional vectors distributed according to the best spheric
 The input `m` must be in [`72`, `92`, `122`, `132`, `162`, `432`, `612`, `1032`, `5532`, `8192`].
 """
 function polytope_spherical_covering(m::Integer)
-    @assert m ∈ [72, 92, 122, 132, 162, 432, 612, 1032, 5532, 8192]
+    @assert m ∈ [72, 92, 122, 132, 162, 192, 212, 272, 432, 612, 1032, 5532, 8192]
     return deserialize(
         joinpath(@__DIR__, "..", "data", "polytopes", "spherical_covering$(m).dat")
     )::Vector{SVector{3,Float64}}
