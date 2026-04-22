@@ -1,47 +1,82 @@
-function steering_visibility_lp(
-    ρ::AbstractMatrix{T},
-    M::Vector{<:Vector{<:AbstractMatrix}} = measurements_icosahedron(),
-    polytope::Vector{<:AbstractMatrix} = bloch_operator.(polytope_spherical_covering(612));
+"""
+    visibility_steering_lp(
+        ρ::AbstractMatrix{T1},
+        M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
+        polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
+        noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+        upper = false,
+        return_certificate = false,
+        verbose = false,
+        solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements using a linear programming-based method (see Reference below).
+If `upper = true`, computes an upper bound for such an `η`.
+If `return_certificate = true`, returns either a local hidden state model (in case `upper = false`), or a steering witness (in case `upper = true`).
+
+Reference: Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
+"""
+function visibility_steering_lp(
+    ρ::AbstractMatrix{T1},
+    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
+    polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
-    certificate = false,
-    solver = HiGHS.Optimizer
-) where {T<:Number}
+    return_certificate = false,
+    verbose = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
+) where {T1<:Number, T2<:Number, T3<:Number}
+    return visibility_steering_lp(ρ, M, bloch_operator.(polytope); noise, upper, return_certificate, verbose, solver)
+end
+function visibility_steering_lp(
+    ρ::AbstractMatrix{T1},
+    M::Vector{<:Vector{<:AbstractMatrix{T2}}},
+    polytope::Vector{<:AbstractMatrix{T3}};
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    upper = false,
+    return_certificate = false,
+    verbose = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
+) where {T1<:Number, T2<:Number, T3<:Number}
+    o = length(M[1]) 
+    @assert all(x -> x == o, length.(M)) #Assumes all measurements have the same number of outcomes
     m = length(M)
-    o = length(M[1])
     n = length(polytope)
 
-    if upper
-        s = shrinking_factor(polytope)
-        polytope = bloch_operator.(bloch_vector.(polytope)/s)
+    new_polytope = if upper
+        s_pol = shrinking_factor(polytope)
+        [p / s_pol + (1-1/s_pol)*tr(p)*I(2)/2 for p ∈ polytope]
     else
-        s = shrinking_factor(M)
-        M = [povm_dichotomic(bloch_operator(bloch_vector(M[x][1])/s)) for x ∈ 1:m]
+        polytope
+    end
+
+    new_M = if upper
+        M
+    else
+        s_M = shrinking_factor(M)
+        [[M[x][a] / s_M + (1-1/s_M)*tr(M[x][a])*I(2)/2 for a ∈ eachindex(M[x])] for x ∈ eachindex(M)]
     end
 
     model = Model(solver)
-    set_silent(model)
+    verbose || set_silent(model)
 
     p = [@variable(model, [1:o, 1:m], lower_bound = 0.0) for _ ∈ 1:n]
     @variable(model, η)
-    @variable(model, π[1:n] .>= 0)
+    @variable(model, π[1:n] .≥ 0)
 
-    noisy_ρ = @expression(model, η * ρ + (1 - η) * noise)
+    noisy_σ = @expression(model, steering_assemblage(η * ρ + (1 - η) * noise, new_M))
 
     @constraint(model, [i in 1:n, x ∈ 1:m], sum(p[i][a, x] for a ∈ 1:o) == π[i])
     @constraint(
         model,
         ineq[a in 1:o, x ∈ 1:m],
-        partial_trace(kron(M[x][a], I(2)) * noisy_ρ, 1, [2, 2]) .== sum(p[i][a, x] * polytope[i] for i ∈ 1:n)
+        noisy_σ[a, x] .== sum(p[i][a, x] * Matrix(new_polytope[i]) for i ∈ 1:n)
     )
     upper && @constraint(model, η ≤ 2)
 
     @objective(model, Max, η)
     optimize!(model)
-    primal_status(model) == FEASIBLE_POINT || error(raw_status(model))
-    is_solved_and_feasible(model) || @warn("Something went wrong, but the answer is feasible: $(raw_status(model))")
-
-    if certificate
+    is_solved_and_feasible(model) || @warn raw_status(model)
+    if return_certificate
         if upper
             return objective_value(model), -dual.(ineq)
         else
@@ -51,7 +86,7 @@ function steering_visibility_lp(
         return objective_value(model)
     end
 end
-export steering_visibility_lp
+export visibility_steering_lp
 
 """
     visibility_steering_seesaw(
@@ -74,7 +109,7 @@ function visibility_steering_seesaw(
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     min_decrease = 10^-5,
     max_iter = 20,
-    return_variables = false,
+    return_certificate = false,
     verbose = false,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
 ) where {T1<:Number,T2<:Number}
@@ -91,7 +126,7 @@ function visibility_steering_seesaw(
         n_iter += 1
         η_old = η_new
     end
-    if return_variables
+    if return_certificate
         return η_new, W, M
     else
         return η_new
@@ -216,7 +251,7 @@ export visibility_steering_sdp
 """
     visibility_steering_cr(
         ρ::AbstractMatrix{T},
-        polytope::AbstractVector{SVector{3, T2}} = polytope_spherical_covering(92);
+        polytope::AbstractVector{<:AbstractVector{T2}} = polytope_spherical_covering(92);
         return_model = false,
         upper = false,
         verbose = false,
@@ -230,7 +265,7 @@ Reference: Ngyuen, Nguyen, Gühne, [arXiv:1808.09349](https://arxiv.org/abs/1808
 """
 function visibility_steering_cr(
     ρ::AbstractMatrix{T1},
-    polytope::AbstractVector{SVector{3,T2}} = polytope_spherical_covering(92);
+    polytope::AbstractVector{<:AbstractVector{T2}} = polytope_spherical_covering(92);
     return_model = false,
     upper = false,
     verbose = false,
@@ -270,19 +305,11 @@ function visibility_steering_cr(
     @objective(model, Max, r)
     optimize!(model)
     is_solved_and_feasible(model) || @warn raw_status(model)
-    (!upper && return_model) && return objective_value(model), value.(probs)
-    return objective_value(model)
-end
-function visibility_steering_cr(
-    ρ::AbstractMatrix{T1},
-    polytope::AbstractVector{<:AbstractVector{T2}};
-    return_model = false,
-    upper = false,
-    verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(real(T1), T2))}
-) where {T1<:Number,T2<:Real}
-    @assert all(v -> length(v) == 3, polytope)
-    return visibility_steering_cr(ρ, SVector{3,T2}.(polytope); return_model, upper, verbose, solver)
+    if !upper && return_model
+        return objective_value(model), value.(probs)
+    else
+        return objective_value(model)
+    end
 end
 function visibility_steering_cr(
     ρ::AbstractMatrix{T1},
@@ -304,7 +331,7 @@ end
 export visibility_steering_cr
 
 #Given three three-dimensional vectors, returns the plane that passes through them (in the form dot(normal, x) = offset)
-function plane!(normal, p1::SVector{3,<:Real}, p2::SVector{3,<:Real}, p3::SVector{3,<:Real})
+function plane!(normal, p1::AbstractVector{<:Real}, p2::AbstractVector{<:Real}, p3::AbstractVector{<:Real})
     normal[1] = (p2[2]-p1[2])*(p3[3]-p1[3])-(p2[3]-p1[3])*(p3[2]-p1[2])
     normal[2] = (p2[3]-p1[3])*(p3[1]-p1[1])-(p2[1]-p1[1])*(p3[3]-p1[3])
     normal[3] = (p2[1]-p1[1])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[1]-p1[1])
