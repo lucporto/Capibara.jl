@@ -11,4 +11,8 @@
     half_fib15 = polytope_half_fibonacci(15)
     @test eltype(half_fib15) == SVector{3,Float64}
     @test all(x -> norm(x) ≈ 1, half_fib15)
+
+    pol72 = polytope_spherical_covering(72)
+    @test eltype(pol72) == SVector{3,Float64}
+    @test all(x -> norm(x) ≈ 1, pol72)
 end
