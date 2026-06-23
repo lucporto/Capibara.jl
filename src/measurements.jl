@@ -33,6 +33,30 @@ measurements_icosahedron() = measurements_icosahedron(ComplexF64)
 export measurements_icosahedron
 
 """
+    measurements_bidu_small([T = ComplexF64])
+
+Produces a vector of 9 measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
+"""
+function measurements_bidu_small(::Type{T}) where {T<:Number}
+    pol = polytope_bidu_small(real(T))[1:9]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_bidu_small() = measurements_bidu_small(ComplexF64)
+export measurements_bidu_small
+
+"""
+    measurements_bidu_big([T = ComplexF64])
+
+Produces a vector of 13 measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
+"""
+function measurements_bidu_big(::Type{T}) where {T<:Number}
+    pol = polytope_bidu_big(real(T))[1:13]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_bidu_big() = measurements_bidu_big(ComplexF64)
+export measurements_bidu_big
+
+"""
     measurements_half_fibonacci([T = ComplexF64,] m::Integer)
 
 Produces a vector of `m` qubit projective measurements, with a distribution in the Bloch sphere inspired by Fibonacci lattices.
