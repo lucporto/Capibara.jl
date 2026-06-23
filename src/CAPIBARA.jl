@@ -5,10 +5,12 @@ using Ket
 using LinearAlgebra
 using StaticArrays
 using Serialization
+using Combinatorics
 
 import HiGHS
 import Hypatia
 import Polyhedra
+import BellPolytopes
 
 include("basic.jl")
 include("polytopes.jl")

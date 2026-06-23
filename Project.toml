@@ -1,9 +1,11 @@
 name = "CAPIBARA"
 uuid = "bf4f485c-c13c-4555-af41-2b2313ea478c"
-authors = ["lucporto <lporto@ifi.unicamp.br>"]
 version = "0.1.0"
+authors = ["lucporto <lporto@ifi.unicamp.br>"]
 
 [deps]
+BellPolytopes = "38bdb6f4-c11c-4b2a-9c62-3601ea4ec58a"
+Combinatorics = "861a8166-3701-5b0c-9a16-15d98fcdc6aa"
 HiGHS = "87dc4568-4c63-4d18-b0c0-bb2238e4078b"
 Hypatia = "b99e6be6-89ff-11e8-14f8-45c827f4f8f2"
 JuMP = "4076af6c-e467-56ae-b986-b466b2749572"
@@ -15,6 +17,8 @@ StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [compat]
+BellPolytopes = "0.2.0"
+Combinatorics = "1.1.0"
 HiGHS = "1.20.1"
 Hypatia = "0.9.1"
 JuMP = "1.28.0"
