@@ -1,12 +1,19 @@
-#Computes the maximum value of a CHSH of a given state (Horodecki criterion)
-function max_chsh(ρ::AbstractMatrix{T}) where {T<:Number}
-    C = [dot(pauli(T, [i, j]), ρ) for i ∈ 1:3, j ∈ 1:3]
-    λ = sort!(abs.(eigvals(C * transpose(C))))
-    S = 2sqrt(λ[end] + λ[end-1])
+"""
+    max_chsh(ρ::AbstractMatrix{T}) where {T}
+
+Uses the Horodecki criterion to compute the maximal violation of the Clauser-Horne-Shimony-Holt (CHSH) inequality for the state `ρ`.
+
+Reference: Horodecki, Horodecki, Horodecki, [Phys. Lett. A (1995)](https://doi.org/10.1016/0375-9601(95)00214-N)
+"""
+function max_chsh(ρ::AbstractMatrix{T}) where {T}
+    C = @SMatrix [real(dot(pauli(complex(T), [i, j]), ρ)) for i ∈ 1:3, j ∈ 1:3]
+    λ = eigvals(Symmetric(C * C'))
+    S = 2*sqrt(λ[3] + λ[2])
     return S
 end
 export max_chsh
 
+#What is the best way to implement visibility_nonlocality_chsh ?
 #function chsh_visibility(ρ::AbstractMatrix; noise::AbstractMatrix = I(4)/4)
 #    if max_chsh(ρ) <= 2
 #        return 1.
