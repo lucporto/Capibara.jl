@@ -1,2 +1,5 @@
 To-do list:
 1. Better name for polytope_bidu_small and polytope_bidu_big?
+2. Add tests for visibility_steering_lp
+3. Add tests for visibility_nonlocality_lp
+4. Add tests for visibility_nonlocality_fw
