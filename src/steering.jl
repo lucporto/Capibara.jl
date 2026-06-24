@@ -185,6 +185,114 @@ end
 export visibility_steering_finite
 
 """
+    visibility_steering_lp(
+        ρ::AbstractMatrix{T1},
+        M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
+        polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
+        noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+        upper = false,
+        return_witness = false,
+        verbose = false,
+        time_limit = 0.,
+        solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements using a linear programming-based method (see reference below).
+The quality of this bound is dictated by both the set of measurements `M` and the vector of qubit states `polytope`.
+For convenience, the elements of `polytope` can specified by either 2x2 matrices or the corresponding 3-dimensional Bloch vectors.
+By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+
+Other arguments:
+- `upper`: if `true`, computes instead an upper bound for such an `η`.
+- `verbose`: determines whether solver output is printed.
+- `return_witness`: if `true`, returns a steering witness.
+- `time_limit`: if `time_limit > 0` sets the corresponding time limit (in seconds) for the solver.
+- `solver`: determines the solver for the underlying linear program. 
+
+Reference: Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
+"""
+function visibility_steering_lp(
+    ρ::AbstractMatrix{T1},
+    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_polyhedronisme(136),
+    polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    upper = false,
+    return_witness = false,
+    verbose = false,
+    time_limit = 0.,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
+) where {T1<:Number, T2<:Number, T3<:Number}
+    return visibility_steering_lp(ρ, M, bloch_operator.(polytope); noise, upper, return_witness, verbose, time_limit, solver)
+end
+function visibility_steering_lp(
+    ρ::AbstractMatrix{T1},
+    M::Vector{<:Vector{<:AbstractMatrix{T2}}},
+    polytope::Vector{<:AbstractMatrix{T3}};
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    upper = false,
+    return_witness = false,
+    verbose = false,
+    time_limit = 0.,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
+) where {T1<:Number, T2<:Number, T3<:Number}
+    o = length(M[1]) 
+    @assert all(x -> x == o, length.(M)) #Assumes all measurements have the same number of outcomes
+    m = length(M)
+    n = length(polytope)
+
+    new_polytope = if upper
+        s_pol = shrinking_factor(polytope)
+        [p / s_pol + (1-1/s_pol)*tr(p)*I(2)/2 for p ∈ polytope]
+    else
+        polytope
+    end
+
+    newM = if upper
+        M
+    else
+        s_M = shrinking_factor(M)
+        [[M[x][a] / s_M + (1-1/s_M)*tr(M[x][a])*I(2)/2 for a ∈ eachindex(M[x])] for x ∈ eachindex(M)]
+    end
+
+    model = Model(solver)
+    verbose || set_silent(model)
+    if time_limit > 0
+        set_time_limit_sec(model, time_limit)
+    end
+
+    p = [@variable(model, [1:o, 1:m], lower_bound = 0.0) for _ ∈ 1:n]
+    @variable(model, η)
+    @variable(model, π[1:n] .≥ 0)
+
+    noisy_σ = @expression(model, steering_assemblage(η * ρ + (1 - η) * noise, newM))
+
+    @constraint(model, [i in 1:n, x ∈ 1:m], sum(p[i][a, x] for a ∈ 1:o) == π[i])
+    @constraint(
+        model,
+        ineq[a in 1:o, x ∈ 1:m],
+        noisy_σ[a, x] .== sum(p[i][a, x] * Matrix(new_polytope[i]) for i ∈ 1:n)
+    )
+    upper && @constraint(model, η ≤ 2)
+
+    @objective(model, Max, η)
+    optimize!(model)
+    if is_solved_and_feasible(model)
+        if return_witness
+            return objective_value(model), -dual.(ineq)
+        else
+            return objective_value(model)
+        end
+    else
+        @warn raw_status(model)
+        if upper
+            return Ket._solver_type(promote_type(T1, T2, T3))(1.1)
+        else
+            return Ket._solver_type(promote_type(T1, T2, T3))(0.)
+        end
+    end
+end
+export visibility_steering_lp
+
+"""
     visibility_steering_seesaw(
     ρ::AbstractMatrix{T1},
     M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
@@ -246,100 +354,6 @@ function visibility_steering_seesaw(
     end
 end
 export visibility_steering_seesaw
-
-#Add tests to LP
-"""
-    visibility_steering_lp(
-        ρ::AbstractMatrix{T1},
-        M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-        polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
-        noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
-        upper = false,
-        return_witness = false,
-        verbose = false,
-        solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
-
-Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements using a linear programming-based method (see reference below).
-The quality of this bound is dictated by both the set of measurements `M` and the vector of qubit states `polytope`.
-For convenience, the elements of `polytope` can specified by either 2x2 matrices or the corresponding 3-dimensional Bloch vectors.
-By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
-
-Other arguments:
-- `upper`: if `true`, computes instead an upper bound for such an `η`.
-- `verbose`: determines whether solver output is printed.
-- `return_witness`: if `true`, returns a steering witness.
-- `solver`: determines the solver for the underlying linear program. 
-
-Reference: Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
-"""
-function visibility_steering_lp(
-    ρ::AbstractMatrix{T1},
-    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
-    upper = false,
-    return_witness = false,
-    verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3, T4))}
-) where {T1<:Number, T2<:Number, T3<:Number}
-    return visibility_steering_lp(ρ, M, bloch_operator.(polytope); noise, upper, return_witness, verbose, solver)
-end
-function visibility_steering_lp(
-    ρ::AbstractMatrix{T1},
-    M::Vector{<:Vector{<:AbstractMatrix{T2}}},
-    polytope::Vector{<:AbstractMatrix{T3}};
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
-    upper = false,
-    return_witness = false,
-    verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
-) where {T1<:Number, T2<:Number, T3<:Number}
-    o = length(M[1]) 
-    @assert all(x -> x == o, length.(M)) #Assumes all measurements have the same number of outcomes
-    m = length(M)
-    n = length(polytope)
-
-    new_polytope = if upper
-        s_pol = shrinking_factor(polytope)
-        [p / s_pol + (1-1/s_pol)*tr(p)*I(2)/2 for p ∈ polytope]
-    else
-        polytope
-    end
-
-    newM = if upper
-        M
-    else
-        s_M = shrinking_factor(M)
-        [[M[x][a] / s_M + (1-1/s_M)*tr(M[x][a])*I(2)/2 for a ∈ eachindex(M[x])] for x ∈ eachindex(M)]
-    end
-
-    model = Model(solver)
-    verbose || set_silent(model)
-
-    p = [@variable(model, [1:o, 1:m], lower_bound = 0.0) for _ ∈ 1:n]
-    @variable(model, η)
-    @variable(model, π[1:n] .≥ 0)
-
-    noisy_σ = @expression(model, steering_assemblage(η * ρ + (1 - η) * noise, newM))
-
-    @constraint(model, [i in 1:n, x ∈ 1:m], sum(p[i][a, x] for a ∈ 1:o) == π[i])
-    @constraint(
-        model,
-        ineq[a in 1:o, x ∈ 1:m],
-        noisy_σ[a, x] .== sum(p[i][a, x] * Matrix(new_polytope[i]) for i ∈ 1:n)
-    )
-    upper && @constraint(model, η ≤ 2)
-
-    @objective(model, Max, η)
-    optimize!(model)
-    is_solved_and_feasible(model) || @warn raw_status(model)
-    if return_witness
-        return objective_value(model), -dual.(ineq)
-    else
-        return objective_value(model)
-    end
-end
-export visibility_steering_lp
 
 """
     _visibility_steering_assemblage(

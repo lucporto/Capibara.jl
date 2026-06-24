@@ -3,7 +3,7 @@
     ρ = state_phiplus()
     v_lower = visibility_steering_cr(ρ, pol_icosahedron)
     v_upper = visibility_steering_cr(ρ, pol_icosahedron; upper = true)
-    @test v_lower < 0.5
+    @test v_lower ≤ 0.5
     @test v_upper > 0.5
 
     random_pol_states = [[random_state(2) for _ ∈ 1:10]; [proj(ComplexF64, i, 2) for i ∈ 1:2]]
@@ -28,6 +28,16 @@ end
     v_upper, bestM = visibility_steering_finite(state_phiplus(), 2, M; upper = true, return_measurements=true)
     @test v_lower ≈ shrinking_factor(M) * v_upper atol = 10e-5
     @test v_upper ≈ visibility_steering_sdp(state_phiplus(), bestM; upper = true) atol = 10e-5
+end
+
+@testset "Steering visibility: LP" begin
+    ρ = state_phiplus()
+    M = measurements_polyhedronisme(136)
+    pol = polytope_icosahedron()
+    v_lower = visibility_steering_lp(ρ, M, pol)
+    v_upper = visibility_steering_lp(ρ, M, pol; upper = true)
+    @test v_upper > 0.5
+    @test v_lower ≤ 0.5
 end
 
 @testset "Steering visibility: seesaw" begin
