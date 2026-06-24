@@ -26,12 +26,12 @@ end
 export unsteerable_bound
 
 """
-    local_bound_mip(FP::AbstractArray{T,4}; solver = HiGHS.Optimizer) where {T<:Real}
+    local_bound_mip(G::AbstractArray{T,4}; solver = HiGHS.Optimizer) where {T<:Real}
 
 Computes the local bound of a Bell functional `G`` using a mixed-integer programming-based method.
 """
-function local_bound_mip(FP::AbstractArray{T,4}; return_strategy = false, verbose = false, solver = HiGHS.Optimizer) where {T<:Real}
-    oA, oB, mA, mB = size(FP)
+function local_bound_mip(G::AbstractArray{T,4}; return_strategy = false, verbose = false, solver = HiGHS.Optimizer) where {T<:Real}
+    oA, oB, mA, mB = size(G)
     model = Model(solver)
     verbose || set_silent(model)
     # deterministic strategy
@@ -51,7 +51,7 @@ function local_bound_mip(FP::AbstractArray{T,4}; return_strategy = false, verbos
             end
         end
     end
-    @objective(model, Max, dot(FP, DS))
+    @objective(model, Max, dot(G, DS))
     optimize!(model)
     is_solved_and_feasible(model) || @warn raw_status(model)
     if return_strategy
