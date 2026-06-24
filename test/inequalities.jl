@@ -17,6 +17,8 @@ end
     chsh = game_chsh()
     i3322 = tensor_probability(game_inn22(), (2,2,3,3))
     @test max_chsh(state_phiplus()) ≈ 2 * sqrt(2)
+    @test local_bound_mip(chsh) == 3/4
+    @test local_bound_mip(i3322) == 1
     @test inequality_score_seesaw(state_phiplus(), chsh) ≈ 1/2 + sqrt(2)/4
     @test inequality_score_seesaw(cg_state, chsh) ≤ 3/4
     @test inequality_score_seesaw(cg_state, i3322) > 1

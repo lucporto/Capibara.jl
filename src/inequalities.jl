@@ -26,6 +26,43 @@ end
 export unsteerable_bound
 
 """
+    local_bound_mip(FP::AbstractArray{T,4}; solver = HiGHS.Optimizer) where {T<:Real}
+
+Computes the local bound of a Bell functional `G`` using a mixed-integer programming-based method.
+"""
+function local_bound_mip(FP::AbstractArray{T,4}; return_strategy = false, verbose = false, solver = HiGHS.Optimizer) where {T<:Real}
+    oA, oB, mA, mB = size(FP)
+    model = Model(solver)
+    verbose || set_silent(model)
+    # deterministic strategy
+    @variable(model, DS[1:oA, 1:oB, 1:mA, 1:mB], Bin)
+    for x ∈ 1:mA, y ∈ 1:mB
+        # normalisation
+        @constraint(model, sum(DS[:, :, x, y]) == 1)
+        # no-signalling
+        if x > 1
+            for b ∈ 1:oB
+                @constraint(model, sum(DS[:, b, x, y]) == sum(DS[:, b, 1, y]))
+            end
+        end
+        if y > 1
+            for a ∈ 1:oA
+                @constraint(model, sum(DS[a, :, x, y]) == sum(DS[a, :, x, 1]))
+            end
+        end
+    end
+    @objective(model, Max, dot(FP, DS))
+    optimize!(model)
+    is_solved_and_feasible(model) || @warn raw_status(model)
+    if return_strategy
+        return objective_value(model), value.(DS)
+    else
+        return objective_value(model)
+    end
+end
+export local_bound_mip
+
+"""
     inequality_score_steering(ρ::AbstractMatrix{T1}, W::AbstractMatrix{<:AbstractMatrix{T2}}; return_measurements = false)
 
 Computes the maximum value of the steering witness `W` with the given state `ρ`.
