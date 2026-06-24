@@ -3,7 +3,7 @@
 
 Produces a random qubit projective measurement {|ψ⟩⟨ψ|, I - |ψ⟩⟨ψ|}, where the state |ψ⟩ is sampled according to the Haar measure.
 """
-function random_projective_measurement(::Type{T}) where {T<:Number}
+function random_projective_measurement(::Type{T}) where {T}
     return povm_dichotomic(ketbra(random_state_ket(T, 2)))
 end
 random_projective_measurement() = random_projective_measurement(ComplexF64)
@@ -14,7 +14,7 @@ export random_projective_measurement
 
 Produces a vector of `m` random qubit projective measurements, sampled according to the Haar measure.
 """
-function measurements_projective_random(::Type{T}, m::Integer) where {T<:Number}
+function measurements_projective_random(::Type{T}, m::Integer) where {T}
     return [random_projective_measurement(T) for _ ∈ 1:m]
 end
 measurements_projective_random(m::Integer) = measurements_projective_random(ComplexF64, m)
@@ -25,7 +25,7 @@ export measurements_projective_random
 
 Produces a vector of 6 measurements whose elements form an icosahedron in the Bloch sphere.
 """
-function measurements_icosahedron(::Type{T}) where {T<:Number}
+function measurements_icosahedron(::Type{T}) where {T}
     pol = polytope_icosahedron(real(T))[1:6]
     return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
 end
@@ -37,7 +37,7 @@ export measurements_icosahedron
 
 Produces a vector of 9 measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
 """
-function measurements_bidu_small(::Type{T}) where {T<:Number}
+function measurements_bidu_small(::Type{T}) where {T}
     pol = polytope_bidu_small(real(T))[1:9]
     return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
 end
@@ -49,7 +49,7 @@ export measurements_bidu_small
 
 Produces a vector of 13 measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
 """
-function measurements_bidu_big(::Type{T}) where {T<:Number}
+function measurements_bidu_big(::Type{T}) where {T}
     pol = polytope_bidu_big(real(T))[1:13]
     return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
 end
@@ -65,7 +65,7 @@ References:
 - [Fibonacci lattices](https://observablehq.com/@meetamit/fibonacci-lattices)
 - Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
 """
-function measurements_half_fibonacci(::Type{T}, m::Integer) where {T<:Number}
+function measurements_half_fibonacci(::Type{T}, m::Integer) where {T}
     pol = polytope_half_fibonacci(real(T), m)
     return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
 end

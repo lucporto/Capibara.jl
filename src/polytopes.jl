@@ -3,7 +3,7 @@
 
 Produces a vector of 3-dimensional vectors forming an icosahedron.
 """
-function polytope_icosahedron(::Type{T}) where {T<:Number}
+function polytope_icosahedron(::Type{T}) where {T}
     ϕ = (1 + sqrt(T(5))) / 2
     scale = inv(sqrt(T(2) + ϕ))
     coords = ((0, 1, ϕ), (0, 1, -ϕ), (1, ϕ, 0), (1, -ϕ, 0), (ϕ, 0, 1), (ϕ, 0, -1))
@@ -24,7 +24,7 @@ export polytope_icosahedron
 
 Produces a vector of 18 3-dimensional vectors, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
 """
-function polytope_bidu_small(::Type{T}) where {T<:Number}
+function polytope_bidu_small(::Type{T}) where {T}
     s = sqrt(T(2))
     coords = ((1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 1/s, 1/s), (0, -1/s, 1/s), (1/s, 0, 1/s), (-1/s, 0, 1/s), (1/s, 1/s, 0), (-1/s, 1/s, 0))
 
@@ -44,7 +44,7 @@ export polytope_bidu_small
 
 Produces a vector of 26 3-dimensional vectors, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
 """
-function polytope_bidu_big(::Type{T}) where {T<:Number}
+function polytope_bidu_big(::Type{T}) where {T}
     s = sqrt(T(2))
     coords = ((1, 0, 0), (0, 1, 0), (0, 0, 1), (0, 1/s, 1/s), (0, -1/s, 1/s), (1/s, 0, 1/s), (-1/s, 0, 1/s), (1/s, 1/s, 0), (-1/s, 1/s, 0), (1/2, 1/2, 1/s), (-1/2, 1/2, 1/s), (1/2, 1/2, -1/s), (1/2, -1/2, 1/s))
 
@@ -66,7 +66,7 @@ Produces `m` 3-dimensional vectors distributed in the sphere according to the Fi
 
 Reference: [Fibonacci lattices](https://observablehq.com/@meetamit/fibonacci-lattices)
 """
-function polytope_fibonacci(::Type{T}, m::Integer) where {T<:Number}
+function polytope_fibonacci(::Type{T}, m::Integer) where {T}
     vertices = Vector{SVector{3,T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)
     for i ∈ 1:m
@@ -90,7 +90,7 @@ References:
 - [Fibonacci lattices](https://observablehq.com/@meetamit/fibonacci-lattices)
 - Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
 """
-function polytope_half_fibonacci(::Type{T}, m::Integer) where {T<:Number}
+function polytope_half_fibonacci(::Type{T}, m::Integer) where {T}
     vertices = Vector{SVector{3,T}}(undef, m)
     ϕ = pi * (sqrt(T(5)) - 1)
     for i ∈ 1:m

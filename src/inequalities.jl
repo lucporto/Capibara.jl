@@ -58,7 +58,7 @@ export inequality_score_steering
     max_iter = 20,
     return_measurements = false,
     verbose = false
-) where {T1<:Number,T2<:Real}
+) where {T1,T2<:Real}
 
 Computes a lower bound on the maximum value of the Bell functional `G` with the given state `ρ` using the seesaw heuristic.
 That is, searches for the measurements `A` and `B` such that `p[a, b, x, y] = Tr(A[x][a] ⊗ B[y][b] ρ)` maximizes `dot(p, G)`.
@@ -154,15 +154,15 @@ end
 export inequality_score_outer
 
 """
-    _compute_inequality_score(σ::AbstractMatrix{<:AbstractMatrix{T}}) where {T<:Number})
+    _compute_inequality_score(σ::AbstractMatrix{<:AbstractMatrix{T}}) where {T})
 
 Computes the optimal value of the expression `sum(dot(M[x][a], σ[a, x]) for a ∈ 1:2, x ∈ axes(σ, 2))` for valid measurements `M`.
 """
-function _compute_inequality_score(σ::AbstractMatrix{<:AbstractMatrix{T}}) where {T<:Number}
+function _compute_inequality_score(σ::AbstractMatrix{<:AbstractMatrix{T}}) where {T}
     score = zero(real(T))
     for x ∈ axes(σ, 2)
-        Δ_σ = σ[1, x] - σ[2, x]
-        score += max(0, tr(Δ_σ), eigmax(Δ_σ)) + tr(σ[2, x])
+        Δ_σ = Hermitian(σ[1, x] - σ[2, x])
+        score += max(0, tr(Δ_σ), eigmax(Δ_σ)) + tr(Hermitian(σ[2, x]))
     end
     return score
 end
