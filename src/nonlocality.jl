@@ -45,6 +45,31 @@ function visibility_nonlocality_lp(
 end
 export visibility_nonlocality_lp
 
+function visibility_nonlocality_fw(
+    ρ::AbstractMatrix{T1},
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    upper = false,
+) where {T1<:Number,T2<:Number,T3<:Number}
+    if !upper
+        s_A = shrinking_factor(M_A)
+        s_B = shrinking_factor(M_B)
+        newM_A = [[M_A[x][a] / s_A + (1-1/s_A)*tr(M_A[x][a])*I(2)/2 for a ∈ eachindex(M_A[x])] for x ∈ eachindex(M_A)]
+        newM_B = [[M_B[y][b] / s_B + (1-1/s_B)*tr(M_B[y][b])*I(2)/2 for b ∈ eachindex(M_B[y])] for y ∈ eachindex(M_B)]
+    else
+        newM_A = M_A
+        newM_B = M_B
+    end
+    FC = tensor_correlation(ρ, newM_A, newM_B)
+    lower_bound, upper_bound, _, _ = BellPolytopes.nonlocality_threshold(BellPolytopes.move_marg(FC), 0, 1.1; digits=5)
+    if upper
+        return upper_bound
+    else
+        return lower_bound
+    end 
+end
+export visibility_nonlocality_fw
+
 function _visibility_nonlocality_behaviour_lp(
     FP::Array{T1,4},
     noise::Array{T2, 4} = fill(1/prod(size(FP)[1:2]), size(FP));
@@ -105,28 +130,3 @@ function _visibility_nonlocality_behaviour_lp(
         end
     end
 end
-
-function visibility_nonlocality_fw(
-    ρ::AbstractMatrix{T1},
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
-    upper = false,
-) where {T1<:Number,T2<:Number,T3<:Number}
-    if !upper
-        s_A = shrinking_factor(M_A)
-        s_B = shrinking_factor(M_B)
-        newM_A = [[M_A[x][a] / s_A + (1-1/s_A)*tr(M_A[x][a])*I(2)/2 for a ∈ eachindex(M_A[x])] for x ∈ eachindex(M_A)]
-        newM_B = [[M_B[y][b] / s_B + (1-1/s_B)*tr(M_B[y][b])*I(2)/2 for b ∈ eachindex(M_B[y])] for y ∈ eachindex(M_B)]
-    else
-        newM_A = M_A
-        newM_B = M_B
-    end
-    FC = tensor_correlation(ρ, newM_A, newM_B)
-    lower_bound, upper_bound, _, _ = BellPolytopes.nonlocality_threshold(BellPolytopes.move_marg(FC), 0, 1.1; digits=5)
-    if upper
-        return upper_bound
-    else
-        return lower_bound
-    end 
-end
-export visibility_nonlocality_fw
