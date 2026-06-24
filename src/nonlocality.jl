@@ -1,3 +1,25 @@
+"""
+    visibility_nonlocality_lp(
+    ρ::AbstractMatrix{T1},
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    upper = false,
+    verbose = false,
+    time_limit = 0.,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
+) where {T1<:Number,T2<:Number,T3<:Number}
+
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using a linear programming-based method (see reference below).
+The quality of this bound is dictated by the sets of measurements `M_A` and `M_B`.
+By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+
+Other arguments:
+- `upper`: if `true`, computes instead an upper bound for such an `η`.
+- `verbose`: determines whether solver output is printed.
+- `time_limit`: if `time_limit > 0` sets the corresponding time limit (in seconds) for the solver.
+- `solver`: determines the solver for the underlying linear program. 
+"""
 function visibility_nonlocality_lp(
     ρ::AbstractMatrix{T1},
     M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
@@ -5,6 +27,7 @@ function visibility_nonlocality_lp(
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     verbose = false,
+    time_limit = 0.,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
 ) where {T1<:Number,T2<:Number,T3<:Number}
     if !upper
@@ -18,26 +41,32 @@ function visibility_nonlocality_lp(
     end
     FP = tensor_probability(ρ, newM_A, newM_B)
     noise = tensor_probability(noise, newM_A, newM_B)
-    return _visibility_nonlocality_behaviour_lp(FP, noise; verbose, solver)
+    return _visibility_nonlocality_behaviour_lp(FP, noise; upper, verbose, time_limit, solver)
 end
 export visibility_nonlocality_lp
 
 function _visibility_nonlocality_behaviour_lp(
     FP::Array{T1,4},
     noise::Array{T2, 4} = fill(1/prod(size(FP)[1:2]), size(FP));
+    upper=false,
     verbose = false,
+    time_limit = 0.,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
 ) where {T1<:Real, T2<:Real}
-    ins = size(FP)[3:4]
-    if ins[1] < ins[2]
-        ins = ins[[2, 1]]
+    tmp_ins = size(FP)[3:4]
+    if tmp_ins[1] < tmp_ins[2]
+        tmp_ins = tmp_ins[[2, 1]]::NTuple{2,Int}
         FP = permutedims(FP, [2, 1, 4, 3])
         noise = permutedims(noise, [2, 1, 4, 3])
     end
+    ins = tmp_ins
     num_strategies = 2^ins[2]
 
     model = Model(solver)
     verbose || set_silent(model)
+    if time_limit > 0
+        set_time_limit_sec(model, time_limit)
+    end
 
     @variable(model, η)
     @variable(model, π[1:num_strategies])
@@ -61,11 +90,20 @@ function _visibility_nonlocality_behaviour_lp(
 
     @constraint(model, η * FP + (1 - η) * noise == local_model)
     @constraint(model, last_p .≥ 0)
+    @constraint(model, η ≤ 2)
 
     @objective(model, Max, η)
     optimize!(model)
-    is_solved_and_feasible(model) || @warn raw_status(model)
-    return objective_value(model)
+    if is_solved_and_feasible(model)
+        return objective_value(model)
+    else
+        @warn raw_status(model)
+        if upper
+            return Ket._solver_type(promote_type(T1, T2))(1.1)
+        else
+            return Ket._solver_type(promote_type(T1, T2))(0.)
+        end
+    end
 end
 
 function visibility_nonlocality_fw(
