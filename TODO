@@ -1,7 +1,9 @@
 To-do list:
+- Organize examples
 - Better name for polytope_bidu_small and polytope_bidu_big?
-- Add tests for visibility_steering_lp
-- Add tests for visibility_nonlocality_lp
+- Discuss visibility_nonlocality_chsh ? If we should implement it, what is the best way?
+- Add tests for visibility_steering_lp/add time limit?
+- Add tests for visibility_nonlocality_lp/add time limit?
 - Add tests for visibility_nonlocality_fw
 - Add visibility_nonlocality_finite
 - Add visibility_nonlocality_cc

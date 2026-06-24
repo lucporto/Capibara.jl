@@ -13,10 +13,13 @@ end
 @testset "Bell inequalities" begin
     phiplus = state_phiplus()
     cg_state = 0.85 * ketbra(1/sqrt(5) * [2,0,0,1]) + 0.15 * ketbra([0,1,0,0])
+    random_rho = random_state(4)
     chsh = game_chsh()
     i3322 = tensor_probability(game_inn22(), (2,2,3,3))
     @test max_chsh(state_phiplus()) ≈ 2 * sqrt(2)
     @test inequality_score_seesaw(state_phiplus(), chsh) ≈ 1/2 + sqrt(2)/4
     @test inequality_score_seesaw(cg_state, chsh) ≤ 3/4
     @test inequality_score_seesaw(cg_state, i3322) > 1
+    @test inequality_score_outer(random_rho, chsh) ≥ inequality_score_seesaw(random_rho, chsh)
+    @test inequality_score_outer(random_rho, i3322) ≥ inequality_score_seesaw(random_rho, i3322)
 end
