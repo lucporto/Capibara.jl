@@ -40,8 +40,8 @@ function visibility_nonlocality_lp(
         newM_B = M_B
     end
     FP = tensor_probability(ρ, newM_A, newM_B)
-    noise = tensor_probability(noise, newM_A, newM_B)
-    return _visibility_nonlocality_behaviour_lp(FP, noise; upper, verbose, time_limit, solver)
+    FP_noise = tensor_probability(noise, newM_A, newM_B)
+    return _visibility_nonlocality_behaviour_lp(FP, FP_noise; upper, verbose, time_limit, solver)
 end
 export visibility_nonlocality_lp
 
@@ -49,7 +49,9 @@ function visibility_nonlocality_fw(
     ρ::AbstractMatrix{T1},
     M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
     M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
+    tol = 1e-10,
 ) where {T1<:Number,T2<:Number,T3<:Number}
     if !upper
         s_A = shrinking_factor(M_A)
@@ -60,8 +62,14 @@ function visibility_nonlocality_fw(
         newM_A = M_A
         newM_B = M_B
     end
-    FC = tensor_correlation(ρ, newM_A, newM_B)
-    lower_bound, upper_bound, _, _ = BellPolytopes.nonlocality_threshold(BellPolytopes.move_marg(FC), 0, 1.1; digits=5)
+    FC = BellPolytopes.move_marg(tensor_correlation(ρ, newM_A, newM_B))
+    FC_noise = BellPolytopes.move_marg(tensor_correlation(noise, newM_A, newM_B))
+    lower_bound, upper_bound, lhv_model, _ = BellPolytopes.nonlocality_threshold(FC, 0, 1.1; marg=true, o=FC_noise, digits=5)
+
+    FC_lhv_model = sum(lhv_model[λ][1] * lhv_model[λ][2] for λ ∈ eachindex(lhv_model))
+    error_matrix = lower_bound * FC + (1 - lower_bound) * FC_noise - FC_lhv_model
+    ϵ = dot(error_matrix, error_matrix)
+    ϵ > tol && @warn "The LHV model found by the Frank-Wolfe algorithm is at a distance $ϵ of the noisy behavior"
     if upper
         return upper_bound
     else

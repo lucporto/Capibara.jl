@@ -1,6 +1,5 @@
 To-do list:
 - Run visibility_steering_lp and visibility_steering_seesaw in the examples
-- Organize examples
 - Better name for polytope_bidu_small and polytope_bidu_big?
 - Discuss visibility_nonlocality_chsh ? If we should implement it, what is the best way?
 - Add tests for visibility_nonlocality_fw
