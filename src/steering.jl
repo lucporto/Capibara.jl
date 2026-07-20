@@ -105,7 +105,7 @@ References:
 function visibility_steering_sdp(
     ρ::AbstractMatrix{T1},
     M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     return_witness = false,
     verbose = false,
@@ -119,7 +119,6 @@ function visibility_steering_sdp(
     end
     σ = steering_assemblage(ρ, newM)
     σ_noise = steering_assemblage(noise, newM)
-
     return _visibility_steering_assemblage(σ, σ_noise; return_witness, verbose, solver)
 end
 export visibility_steering_sdp
@@ -149,7 +148,7 @@ function visibility_steering_finite(
     ρ::AbstractMatrix{T1},
     n::Integer,
     M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     return_measurements = false,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
@@ -191,7 +190,6 @@ export visibility_steering_finite
         polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
         noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
         upper = false,
-        return_witness = false,
         verbose = false,
         time_limit = 0.,
         solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
@@ -204,7 +202,6 @@ By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
 Other arguments:
 - `upper`: if `true`, computes instead an upper bound for such an `η`.
 - `verbose`: determines whether solver output is printed.
-- `return_witness`: if `true`, returns a steering witness.
 - `time_limit`: if `time_limit > 0` sets the corresponding time limit (in seconds) for the solver.
 - `solver`: determines the solver for the underlying linear program. 
 
@@ -213,23 +210,21 @@ Reference: Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxi
 function visibility_steering_lp(
     ρ::AbstractMatrix{T1},
     M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_polyhedronisme(136),
-    polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(272);
+    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
-    return_witness = false,
     verbose = false,
     time_limit = 0.,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
 ) where {T1<:Number, T2<:Number, T3<:Number}
-    return visibility_steering_lp(ρ, M, bloch_operator.(polytope); noise, upper, return_witness, verbose, time_limit, solver)
+    return visibility_steering_lp(ρ, M, bloch_operator.(polytope); noise, upper, verbose, time_limit, solver)
 end
 function visibility_steering_lp(
     ρ::AbstractMatrix{T1},
     M::Vector{<:Vector{<:AbstractMatrix{T2}}},
     polytope::Vector{<:AbstractMatrix{T3}};
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
-    return_witness = false,
     verbose = false,
     time_limit = 0.,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
@@ -276,11 +271,7 @@ function visibility_steering_lp(
     @objective(model, Max, η)
     optimize!(model)
     if is_solved_and_feasible(model)
-        if return_witness
-            return objective_value(model), -dual.(ineq)
-        else
-            return objective_value(model)
-        end
+        return objective_value(model)
     else
         @warn raw_status(model)
         if upper
@@ -301,8 +292,7 @@ export visibility_steering_lp
     max_iter = 20,
     return_measurements = false,
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
-)
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))})
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all sets of `length(M)` dichotomic measurements using a seesaw algorithm (see reference below).
 The quality of this bound is dictated by the measurements `M`.
@@ -320,7 +310,7 @@ Reference: Bavaresco, Quintino, Guerini, Maciel, Cavalcanti, Terra Cunha [arXiv:
 function visibility_steering_seesaw(
     ρ::AbstractMatrix{T1},
     M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     min_decrease = 10^-5,
     max_iter = 20,
     return_measurements = false,
