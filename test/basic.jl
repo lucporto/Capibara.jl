@@ -11,6 +11,8 @@
 end
 
 @testset "Shrinking factor" begin
+    square_vertices = [[1.0,1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]]
+    @test shrinking_factor(square_vertices) == 1
     cube_vertices = [
         [-1.0, -1.0, -1.0],
         [-1.0, -1.0, 1.0],
