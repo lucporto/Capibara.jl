@@ -13,6 +13,7 @@ import Polyhedra
 import BellPolytopes
 
 include("basic.jl")
+include("states.jl")
 include("polytopes.jl")
 include("measurements.jl")
 include("steering.jl")

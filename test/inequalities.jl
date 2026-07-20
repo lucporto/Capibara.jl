@@ -12,7 +12,7 @@ end
 
 @testset "Bell inequalities" begin
     phiplus = state_phiplus()
-    cg_state = 0.85 * ketbra(1/sqrt(5) * [2,0,0,1]) + 0.15 * ketbra([0,1,0,0])
+    cg_state = state_collinsgisin()
     random_rho = random_state(4)
     chsh = game_chsh()
     i3322 = tensor_probability(game_inn22(), (2,2,3,3))

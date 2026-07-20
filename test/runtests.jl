@@ -5,6 +5,7 @@ using StaticArrays
 using Test
 
 include("basic.jl")
+include("states.jl")
 include("polytopes.jl")
 include("measurements.jl")
 include("steering.jl")
