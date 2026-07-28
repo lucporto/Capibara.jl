@@ -127,7 +127,7 @@ export visibility_steering_sdp
     visibility_steering_finite(
         ρ::AbstractMatrix{T1},
         n::Integer,
-        M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
+        M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_polyhedronisme(16);
         noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
         upper = false,
         return_measurements = false,
@@ -147,7 +147,7 @@ Reference: Bavaresco, Quintino, Guerini, Maciel, Cavalcanti, Terra Cunha, [arXiv
 function visibility_steering_finite(
     ρ::AbstractMatrix{T1},
     n::Integer,
-    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
+    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_polyhedronisme(16);
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     return_measurements = false,
@@ -186,8 +186,8 @@ export visibility_steering_finite
 """
     visibility_steering_lp(
         ρ::AbstractMatrix{T1},
-        M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-        polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(612);
+        M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_polyhedronisme(136),
+        polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(272);
         noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
         upper = false,
         verbose = false,
@@ -286,7 +286,7 @@ export visibility_steering_lp
 """
     visibility_steering_seesaw(
     ρ::AbstractMatrix{T1},
-    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
+    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_bidu_small();
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     min_decrease = 10^-5,
     max_iter = 20,
@@ -309,7 +309,7 @@ Reference: Bavaresco, Quintino, Guerini, Maciel, Cavalcanti, Terra Cunha [arXiv:
 """
 function visibility_steering_seesaw(
     ρ::AbstractMatrix{T1},
-    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_icosahedron();
+    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_bidu_small();
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     min_decrease = 10^-5,
     max_iter = 20,

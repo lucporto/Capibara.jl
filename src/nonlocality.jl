@@ -1,12 +1,12 @@
 """
     visibility_nonlocality_lp(
     ρ::AbstractMatrix{T1},
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_bidu_small(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_polyhedronisme(136);
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     verbose = false,
-    time_limit = 0.,
+    time_limit = 120.,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using a linear programming-based method (see reference below).
@@ -25,12 +25,12 @@ References:
 """
 function visibility_nonlocality_lp(
     ρ::AbstractMatrix{T1},
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_bidu_small(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_polyhedronisme(136);
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     verbose = false,
-    time_limit = 0.,
+    time_limit = 120.,
     solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
 ) where {T1<:Number,T2<:Number,T3<:Number}
     if !upper
@@ -50,12 +50,14 @@ export visibility_nonlocality_lp
 
 """
     visibility_nonlocality_fw(
-    ρ::AbstractMatrix{T1},
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    ρ::AbstractMatrix{<:Number},
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16);
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
+    marg = true,
     time_limit = 120,
+    digits = 5,
     tol = 1e-10)
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using a Frank-Wolfe algorithm (see reference below).
@@ -64,19 +66,23 @@ By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
 
 Other arguments:
 - `upper`: if `true`, computes instead an upper bound for such an `η`. For the moment, it is recommended to check this value with the corresponding inequality.
+- `marg`: if `false`, the algorithm does not consider the single party correlators.
 - `time_limit`: sets the corresponding time limit (in seconds) for the algorithm.
+- `digits`: number of digits of the computed answer, `5` by default.
 
 Reference: Designolle, Iommazzo, Besançon, Knebel, Gelß, Pokutta [arXiv:2302.04721](https://arxiv.org/abs/2302.04721)
 """
 function visibility_nonlocality_fw(
-    ρ::AbstractMatrix{T1},
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    ρ::AbstractMatrix{<:Number},
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16);
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
+    marg = true,
     time_limit = 120,
-    tol = 1e-10,
-) where {T1<:Number,T2<:Number,T3<:Number}
+    digits = 5,
+    tol = 1e-10
+)
     if !upper
         s_A = shrinking_factor(M_A)
         s_B = shrinking_factor(M_B)
@@ -88,7 +94,7 @@ function visibility_nonlocality_fw(
     end
     FC = BellPolytopes.move_marg(tensor_correlation(ρ, newM_A, newM_B))
     FC_noise = BellPolytopes.move_marg(tensor_correlation(noise, newM_A, newM_B))
-    lower_bound, upper_bound, lhv_model, ineq = BellPolytopes.nonlocality_threshold(FC, 0, 1.1; marg=true, o=FC_noise, time_limit, digits=5)
+    lower_bound, upper_bound, lhv_model, ineq = BellPolytopes.nonlocality_threshold(FC, 0, 1.1; marg, o=FC_noise, time_limit, digits)
 
     FC_lhv_model = sum(lhv_model[λ][1] * lhv_model[λ][2] for λ ∈ eachindex(lhv_model))
     error_matrix = lower_bound * FC + (1 - lower_bound) * FC_noise - FC_lhv_model
