@@ -16,7 +16,7 @@ end
     v_lower = visibility_nonlocality_fw(ρ, M_A, M_B)
     v_upper, ineq = visibility_nonlocality_fw(ρ, M_A, M_B; upper = true)
     @test v_lower ≈ visibility_nonlocality_lp(ρ, M_A, M_B) atol = 1e-3
-    @test dot(ineq, tensor_probability(state_phiplus(v = v_upper), M_A, M_B)) > local_bound(ineq)
+    @test dot(ineq, tensor_probability(state_phiplus(v = v_upper), M_A, M_B)) > bound_local(ineq)
 end
 
 @testset "Nonlocality visibility: convex combination" begin
