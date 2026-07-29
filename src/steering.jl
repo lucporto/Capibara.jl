@@ -4,7 +4,7 @@
         polytope::AbstractVector{<:AbstractVector{T2}} = polytope_spherical_covering(92);
         upper = false,
         verbose = false,
-        solver = Hypatia.Optimizer{Ket._solver_type(promote_type(real(T1), T2))})
+        solver = HiGHS.Optimizer{Ket._solver_type(promote_type(real(T1), T2))})
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) Id/2 ⊗ Trₐ(ρ)` admits a local hidden state model for all dichotomic measurements using the critical radius method (see reference below).
 The quality of this bound is dictated by `polytope`, which is a vector of 3-dimensional vectors used to approximate the unit sphere.
@@ -19,10 +19,10 @@ Reference: Ngyuen, Nguyen, Gühne, [arXiv:1808.09349](https://arxiv.org/abs/1808
 """
 function visibility_steering_cr(
     ρ::AbstractMatrix{T1},
-    polytope::AbstractVector{<:AbstractVector{T2}} = polytope_spherical_covering(92);
+    polytope::AbstractVector{<:AbstractVector{T2}} = polytope_spherical_covering(72);
     upper = false,
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(real(T1), T2))}
+    solver = HiGHS.Optimizer
 ) where {T1<:Number,T2<:Real}
     @assert size(ρ) == (4, 4)
     n = length(polytope)
@@ -65,7 +65,7 @@ function visibility_steering_cr(
     polytope::AbstractVector{<:AbstractMatrix{T2}};
     upper = false,
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(real(promote_type(T1, T2)))}
+    solver = HiGHS.Optimizer
 ) where {T1<:Number,T2<:Number}
     @assert all(v -> size(v) == (2, 2), polytope)
     R = real(promote_type(T1, T2))
@@ -192,7 +192,7 @@ export visibility_steering_finite
         upper = false,
         verbose = false,
         time_limit = 0.,
-        solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+        solver = HiGHS.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements using a linear programming-based method (see reference below).
 The quality of this bound is dictated by both the set of measurements `M` and the vector of qubit states `polytope`.
@@ -208,15 +208,15 @@ Other arguments:
 Reference: Porto, Designolle, Pokutta, Quintino, [arXiv:2506.03045](https://arxiv.org/abs/2506.03045)
 """
 function visibility_steering_lp(
-    ρ::AbstractMatrix{T1},
-    M::Vector{<:Vector{<:AbstractMatrix{T2}}} = measurements_polyhedronisme(136),
-    polytope::Vector{<:AbstractVector{T3}} = polytope_spherical_covering(272);
+    ρ::AbstractMatrix{<:Number},
+    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(81),
+    polytope::Vector{<:AbstractVector{<:Number}} = polytope_spherical_covering(162);
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     verbose = false,
     time_limit = 0.,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
-) where {T1<:Number, T2<:Number, T3<:Number}
+    solver = HiGHS.Optimizer
+)
     return visibility_steering_lp(ρ, M, bloch_operator.(polytope); noise, upper, verbose, time_limit, solver)
 end
 function visibility_steering_lp(
@@ -227,7 +227,7 @@ function visibility_steering_lp(
     upper = false,
     verbose = false,
     time_limit = 0.,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
+    solver = HiGHS.Optimizer
 ) where {T1<:Number, T2<:Number, T3<:Number}
     o = length(M[1]) 
     @assert all(x -> x == o, length.(M)) #Assumes all measurements have the same number of outcomes

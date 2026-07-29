@@ -7,7 +7,7 @@
     upper = false,
     verbose = false,
     time_limit = 120.,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+    solver = HiGHS.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using a linear programming-based method (see reference below).
 The quality of this bound is dictated by the sets of measurements `M_A` and `M_B`.
@@ -24,15 +24,15 @@ References:
 - Cavalcanti, Guerini, Rabelo, Skrzypczyk [arXiv:1512.00277](https://arxiv.org/abs/1512.00277)
 """
 function visibility_nonlocality_lp(
-    ρ::AbstractMatrix{T1},
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_bidu_small(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_polyhedronisme(136);
+    ρ::AbstractMatrix{<:Number},
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(136);
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     upper = false,
     verbose = false,
     time_limit = 120.,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
-) where {T1<:Number,T2<:Number,T3<:Number}
+    solver = HiGHS.Optimizer
+)
     if !upper
         s_A = shrinking_factor(M_A)
         s_B = shrinking_factor(M_B)
@@ -114,7 +114,7 @@ export visibility_nonlocality_fw
     σ_local::Vector{<:AbstractMatrix{T2}};
     noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))})
+    solver = HiGHS.Optimizer{Ket._solver_type(promote_type(T1, T2))})
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using the local states `σ_local`.
 By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
@@ -130,7 +130,7 @@ function visibility_nonlocality_cc(
     σ_local::Vector{<:AbstractMatrix{T2}};
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
+    solver = HiGHS.Optimizer{Ket._solver_type(promote_type(T1, T2))}
 ) where {T1<:Number, T2<:Number}
     n = length(σ_local)
 
