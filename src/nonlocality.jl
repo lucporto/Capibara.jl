@@ -130,7 +130,7 @@ function visibility_nonlocality_cc(
     σ_local::Vector{<:AbstractMatrix{T2}};
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
     verbose = false,
-    solver = HiGHS.Optimizer{Ket._solver_type(promote_type(T1, T2))}
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
 ) where {T1<:Number, T2<:Number}
     n = length(σ_local)
 
