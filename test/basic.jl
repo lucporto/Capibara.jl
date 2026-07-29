@@ -1,3 +1,7 @@
+@testset "Entanglement visibility" begin
+    @test visibility_entanglement(state_phiplus()) ≈ 1/3
+end
+
 @testset "Steering assemblage" begin
     M = [random_povm(2, 2) for _ ∈ 1:5]
     @test steering_assemblage(state_phiplus(), M) == [transpose(M[x][a])/2 for a ∈ 1:2, x ∈ 1:5]

@@ -1,4 +1,21 @@
 """
+    visibility_entanglement(ρ::AbstractMatrix{T}; noise = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])), verbose = false, solver = Hypatia.Optimizer{Ket._solver_type(T)}) where {T<:Number}
+
+Computes the maximum `η` for which `η * ρ + (1 - η) * noise` is separable.
+"""
+function visibility_entanglement(ρ::AbstractMatrix{T}; noise = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])), verbose = false, solver = Hypatia.Optimizer{Ket._solver_type(T)}) where {T<:Number} 
+    model = Model(solver)
+    verbose || set_silent(model)
+    @variable(model, η)
+    @constraint(model, Hermitian(partial_transpose(η * ρ + (1 - η) * noise, 1, [2,2])) ∈ HermitianPSDCone())
+    @objective(model, Max, η)
+    optimize!(model)
+    is_solved_and_feasible(model) || @warn raw_status(model)
+    return objective_value(model)
+end
+export visibility_entanglement
+
+"""
     steering_assemblage(
         ρ::AbstractMatrix{T1},
         M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}},
