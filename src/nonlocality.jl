@@ -73,7 +73,7 @@ Other arguments:
 Reference: Designolle, Iommazzo, Besançon, Knebel, Gelß, Pokutta [arXiv:2302.04721](https://arxiv.org/abs/2302.04721)
 """
 function visibility_nonlocality_fw(
-    ρ::AbstractMatrix{<:Number},
+    ρ::AbstractMatrix{T},
     M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16),
     M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16);
     noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
@@ -81,8 +81,9 @@ function visibility_nonlocality_fw(
     marg = true,
     time_limit = 120,
     digits = 5,
-    tol = 1e-10
-)
+    tol = 10Base.rtoldefault(real(T)),
+    kwargs...
+) where {T<:Number}
     if !upper
         s_A = shrinking_factor(M_A)
         s_B = shrinking_factor(M_B)
@@ -94,15 +95,15 @@ function visibility_nonlocality_fw(
     end
     FC = BellPolytopes.move_marg(tensor_correlation(ρ, newM_A, newM_B))
     FC_noise = BellPolytopes.move_marg(tensor_correlation(noise, newM_A, newM_B))
-    lower_bound, upper_bound, lhv_model, ineq = BellPolytopes.nonlocality_threshold(FC, 0, 1.1; marg, o=FC_noise, time_limit, digits)
+    lower_bound, upper_bound, lhv_model, ineq = BellPolytopes.nonlocality_threshold(FC, 0, 1.1; marg, o=FC_noise, time_limit, digits, epsilon=tol, kwargs...)
 
-    FC_lhv_model = sum(lhv_model[λ][1] * lhv_model[λ][2] for λ ∈ eachindex(lhv_model))
-    error_matrix = lower_bound * FC + (1 - lower_bound) * FC_noise - FC_lhv_model
     if upper
         return upper_bound, tensor_probability(BellPolytopes.move_marg(ineq, 1))
     else
+        FC_lhv_model = sum(lhv_model[λ][1] * lhv_model[λ][2] for λ ∈ eachindex(lhv_model))
+        error_matrix = lower_bound * FC + (1 - lower_bound) * FC_noise - FC_lhv_model
         ϵ = dot(error_matrix, error_matrix)
-        ϵ > tol && @warn "The LHV model found by the Frank-Wolfe algorithm is at a distance $ϵ of the noisy behavior"
+        ϵ > 2tol && @warn "The LHV model found by the Frank-Wolfe algorithm is at square distance $ϵ of the noisy behavior"
         return lower_bound
     end 
 end
