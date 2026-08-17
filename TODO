@@ -1,14 +1,18 @@
 Discussions:
 - In visibility_nonlocality_cc we could add an extra term in the convex combination using the LP method for LHV
 - Is the upper bound coming from the Frank-Wolfe reliable? Or should we always check it with the given Bell inequality?
+- Return the model in visibility_nonlocality_fw?
 - Find example where local_bound_mip is better than Ket.local_bound ? I tested a bit and Ket's local bound seemed to always be better
 - Discuss visibility_nonlocality_chsh (and visibility_entanglement) ? If we should implement it, what is the best way (Roots.jl?) ?
 - Are all the functions applicable to real states?
 - Default noise I(4)/4 ?
+- Implement symmetries on input states? I think we could find the exact thresholds of the MM states (Chau has found the corresponding thresholds for Mafalda)
 
 Tasks:
+- Default solver
+- Easy access noise (like Chau's and related)
+- Adjust shrinking factor and remaining functions for real states
 - Run visibility_nonlocality on the 1k example
-- Adjust default arguments so that runtimes are decent with Hypatia
 
 Minor:
 - Better name for polytope_bidu_small and polytope_bidu_big?
