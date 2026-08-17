@@ -8,6 +8,7 @@ function visibility_entanglement(ρ::AbstractMatrix{T}; noise = kron(I(2) / 2, p
     verbose || set_silent(model)
     @variable(model, η)
     @constraint(model, Hermitian(partial_transpose(η * ρ + (1 - η) * noise, 1, [2,2])) ∈ HermitianPSDCone())
+    @constraint(model, 0 ≤ η ≤ 2)
     @objective(model, Max, η)
     optimize!(model)
     is_solved_and_feasible(model) || @warn raw_status(model)
