@@ -275,9 +275,9 @@ function visibility_steering_lp(
     else
         @warn raw_status(model)
         if upper
-            return Ket._solver_type(promote_type(T1, T2, T3))(1.1)
+            return Ket._solver_type(promote_type(T1, T2, T3))(1)
         else
-            return Ket._solver_type(promote_type(T1, T2, T3))(0.)
+            return Ket._solver_type(promote_type(T1, T2, T3))(0)
         end
     end
 end

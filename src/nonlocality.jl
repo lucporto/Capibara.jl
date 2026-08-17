@@ -284,9 +284,9 @@ function _visibility_nonlocality_behaviour_lp(
     else
         @warn raw_status(model)
         if upper
-            return Ket._solver_type(promote_type(T1, T2))(1.1)
+            return Ket._solver_type(promote_type(T1, T2))(1)
         else
-            return Ket._solver_type(promote_type(T1, T2))(0.)
+            return Ket._solver_type(promote_type(T1, T2))(0)
         end
     end
 end
