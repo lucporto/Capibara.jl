@@ -1,5 +1,6 @@
 using CAPIBARA
 
+using LinearAlgebra
 using Ket
 using StaticArrays
 using Test
