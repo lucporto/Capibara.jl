@@ -169,15 +169,15 @@ function inequality_score_outer(
 
     s = shrinking_factor(M)
     newM = [[M[x][a] / s + (1-1/s)*tr(M[x][a])*I(2)/2 for a ∈ eachindex(M[x])] for x ∈ eachindex(M)]
-    anti_newM = [[M[x][2], M[x][1]] for x ∈ eachindex(M)]
+    anti_newM = [[newM[x][2], newM[x][1]] for x ∈ eachindex(newM)]
     ids = [[M[1][1] + M[1][2], 0 * M[1][1]], [0 * M[1][1], M[1][1] + M[1][2]]]
     ext_newM = vcat(newM, anti_newM, ids)
 
     max_score = typemin(real(promote_type(T1, T2, T3)))
     current_M = [similar(ext_newM[1]) for _ ∈ 1:ins[1]]
-    for idx in permutations(1:length(ext_newM), ins[1])
+    for idx in CartesianIndices(ntuple(_ -> length(ext_newM), ins[1]))
         for j ∈ 1:ins[1]
-            current_M[j] = ext_newM[idx[j]]
+            current_M[j] = ext_newM[idx.I[j]]
         end
         σ = steering_assemblage(ρ, current_M)
         W = [sum(G[a, b, x, y] * σ[a, x] for a ∈ 1:2, x ∈ 1:ins[1]) for b ∈ 1:2, y ∈ 1:ins[2]]
@@ -227,6 +227,8 @@ function _optimize_measurements!(
             else
                 M[x][1] = ketbra(eig_decomp.vectors[:, end])
             end
+        else
+            M[x][1].data .= 0
         end
         M[x][2] = I(2) - M[x][1]
         cleanup!.(M[x])
