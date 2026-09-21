@@ -4,8 +4,9 @@
 Returns `cos(θ)|00⟩ + sin(θ)|11⟩`.
 """
 function state_partially_entangled_ket(::Type{T}, θ::Real) where {T<:Number}
-    s, c = T.(sincos(θ))
-    return [c, 0, 0, s]
+    R = real(T)
+    s, c = sincos(R(θ))
+    return T[c, 0, 0, s]
 end
 state_partially_entangled_ket(θ::Real) = state_partially_entangled_ket(ComplexF64, θ)
 export state_partially_entangled_ket

@@ -118,3 +118,20 @@ function polytope_spherical_covering(m::Integer)
     )::Vector{SVector{3,Float64}}
 end
 export polytope_spherical_covering
+
+function polytope_symmetric(::Type{T}, p::Integer, q::Integer) where {T}
+    vertices = Vector{SVector{3,T}}(undef, 2 + p*q)
+    vertices[1] = SVector{3, T}(0, 0, 1)
+    vertices[2] = SVector{3, T}(0, 0, -1)
+    for j ∈ 1:p
+        θ = π * j / (p + 1)
+        sinθ, cosθ = sincos(θ)
+        for i ∈ 0:(q-1)
+            sinϕ, cosϕ = sincos(2π * i / q)
+            vertices[3 + (j-1)*q + i] = SVector{3, T}(sinθ * cosϕ, sinθ * sinϕ, cosθ)
+        end
+    end
+    return vertices
+end
+polytope_symmetric(p::Integer, q::Integer) = polytope_symmetric(Float64, p, q)
+export polytope_symmetric

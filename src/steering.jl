@@ -418,3 +418,118 @@ function _plane!(normal, p1::AbstractVector{<:Real}, p2::AbstractVector{<:Real},
     normal[3] = (p2[1]-p1[1])*(p3[2]-p1[2])-(p2[2]-p1[2])*(p3[1]-p1[1])
     return dot(p1, normal)
 end
+
+function visibility_steering_cr_sym(
+    ρ::AbstractMatrix{T1},
+    p::Integer,
+    q::Integer;
+    upper = false,
+    verbose = false,
+    solver = HiGHS.Optimizer
+) where {T1<:Number}
+    @assert size(ρ) == (4, 4)
+    polytope = polytope_symmetric(p, q)
+    n = length(polytope)
+    if upper
+        s = shrinking_factor(polytope)
+        polytope = polytope ./ s
+    end
+    polytope_matrix = reshape(polytope[3:end], q, p)
+
+    p_idx = Vector{Integer}(undef, n)
+    p_idx[1] = 1
+    p_idx[2] = p+2
+    for i ∈ 3:n
+        p_idx[i] = 2 + (i - 3) ÷ q
+    end
+
+    F = kron(I(2), sqrt(inv(partial_trace(ρ, 1, [2, 2]))))
+    ρ = F * ρ * F
+    ρ ./= tr(ρ)
+
+    a = SVector{3}(bloch_vector(partial_trace(ρ, 2, [2, 2]))[2:end])
+    C = @SMatrix [real(dot(ρ, pauli(T1, [i, j]))) for i ∈ 1:3, j ∈ 1:3]
+
+    model = Model(solver)
+    verbose || set_silent(model)
+
+    @variable(model, r)
+    @variable(model, probs[1:p+2] ≥ 0)
+
+    normal = zeros(Float64, 3)
+    for lat ∈ 1:p
+        #Planes passing through both poles
+        offset = _plane!(normal, polytope[1], polytope[2], polytope_matrix[1, lat])
+        inv_denom = inv(norm(C * normal - offset * a))
+        @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+
+        #Planes passing through a single pole and two points in the same latitude
+        for long ∈ 2:q
+            #North pole
+            offset = _plane!(normal, polytope[1], polytope_matrix[1, lat], polytope_matrix[long, lat])
+            inv_denom = inv(norm(C * normal - offset * a))
+            @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+
+            #South pole
+            offset = _plane!(normal, polytope[2], polytope_matrix[1, lat], polytope_matrix[long, lat])
+            inv_denom = inv(norm(C * normal - offset * a))
+            @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+        end
+        
+        for lat2 ∈ (lat+1):p
+            for long ∈ 1:q
+                #Planes passing through a single pole and two points in different latitutes
+                #North pole
+                offset = _plane!(normal, polytope[1], polytope_matrix[1, lat], polytope_matrix[long, lat2])
+                inv_denom = inv(norm(C * normal - offset * a))
+                @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+                #South pole
+                offset = _plane!(normal, polytope[2], polytope_matrix[1, lat], polytope_matrix[long, lat2])
+                inv_denom = inv(norm(C * normal - offset * a))
+                @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+                
+                #Planes passing through three points in different latitutes
+                for lat3 ∈ (lat2+1):p
+                    for long2 ∈ 1:q
+                        offset = _plane!(normal, polytope_matrix[1, lat], polytope_matrix[long, lat2], polytope_matrix[long2, lat3])
+                        inv_denom = inv(norm(C * normal - offset * a))
+                        @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+                    end
+                end
+
+                #Planes passing through two points in the same latitute and one point in another latitude
+                for long2 ∈ 2:q
+                    offset = _plane!(normal, polytope_matrix[1, lat], polytope_matrix[long2, lat], polytope_matrix[long, lat2])
+                    inv_denom = inv(norm(C * normal - offset * a))
+                    @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+                    
+                    offset = _plane!(normal, polytope_matrix[1, lat2], polytope_matrix[long2, lat2], polytope_matrix[long, lat])
+                    inv_denom = inv(norm(C * normal - offset * a))
+                    @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+                end
+            end
+        end
+
+        #Planes passing through three points in the same latitude
+        offset = _plane!(normal, polytope_matrix[1, lat], polytope_matrix[2, lat], polytope_matrix[3, lat])
+        inv_denom = inv(norm(C * normal - offset * a))
+        @constraint(model, sum(abs(dot(normal, polytope[l]) - offset) * inv_denom * probs[p_idx[l]] for l ∈ 1:n) ≥ r)
+    end
+
+    @constraint(model, sum(probs[p_idx[j]] for j ∈ 1:n) == 1)
+    for i ∈ 1:3
+        @constraint(model, sum(probs[p_idx[j]] * polytope[j][i] for j ∈ 1:n) == 0)
+    end
+
+    @objective(model, Max, r)
+    optimize!(model)
+    is_solved_and_feasible(model) || @warn raw_status(model)
+    return objective_value(model)
+end
+export visibility_steering_cr_sym
+
+function _polytope_symmetric_matrix(::Type{T}, p::Integer, q::Integer) where {T}
+    vertices = polytope_symmetric(T, p, q)
+    return reshape(vertices[3:end], q, p)
+end
+_polytope_symmetric_matrix(p, q) = _polytope_symmetric_matrix(Float64, p, q)
