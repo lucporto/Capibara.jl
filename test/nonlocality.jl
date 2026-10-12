@@ -35,8 +35,8 @@ end
 @testset "Nonlocality visibility: finite" begin
     phiplus = state_phiplus()
     cg_state = state_collinsgisin()
-    M_A = measurements_icosahedron()
+    M_ico = measurements_icosahedron()
     M_B = measurements_polyhedronisme(21)
-    @test visibility_nonlocality_finite(phiplus, 2, M_A, M_B) ≈ visibility_nonlocality_finite(phiplus, 3, M_A, M_B) atol = 1e-5
-    @test visibility_nonlocality_finite(cg_state, 2, M_A, M_B) > visibility_nonlocality_finite(cg_state, 3, M_A, M_B)
+    @test visibility_nonlocality_finite(phiplus, 2, 2, M_ico, M_ico) ≈ visibility_nonlocality_finite(phiplus, 3, 3, M_ico, M_ico) atol = 1e-5
+    @test visibility_nonlocality_finite(cg_state, 2, M_ico, M_B) > visibility_nonlocality_finite(cg_state, 3, M_ico, M_B)
 end

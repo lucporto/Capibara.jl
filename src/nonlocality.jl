@@ -228,6 +228,78 @@ function visibility_nonlocality_finite(
         return min_η
     end
 end
+
+"""
+    visibility_nonlocality_finite(
+    ρ::AbstractMatrix{T1},
+    n_A::Integer,
+    n_B::Integer,
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    upper = false,
+    return_measurements = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all sets of `n_A` dichotomic measurements on Alice's side and `n_B` dichotomic measurements on Bob's side.
+The quality of this bound is dictated by the measurements `M_A` and `M_B`.
+By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+
+Other arguments:
+- `upper`: if `true`, computes instead an upper bound for such an `η`.
+- `return_measurements`: if `true`, returns a subset of `M_A` containing `n_A` measurements and a subset of `M_B` containing `n_B` measurements for which the resulting behaviour with the state `ρ` has lower nonlocality visibility.  
+- `solver`: determines the solver for the underlying linear program. 
+"""
+function visibility_nonlocality_finite(
+    ρ::AbstractMatrix{T1},
+    n_A::Integer,
+    n_B::Integer,
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    upper = false,
+    return_measurements = false,
+    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
+) where {T1<:Number, T2<:Number, T3<:Number}
+    if !upper
+        s_A = shrinking_factor(M_A)
+        s_B = shrinking_factor(M_B)
+        newM_A = [[M_A[x][a] / s_A + (1-1/s_A)*tr(M_A[x][a])*I(2)/2 for a ∈ eachindex(M_A[x])] for x ∈ eachindex(M_A)]
+        newM_B = [[M_B[y][b] / s_B + (1-1/s_B)*tr(M_B[y][b])*I(2)/2 for b ∈ eachindex(M_B[y])] for y ∈ eachindex(M_B)]
+    else
+        newM_A = M_A
+        newM_B = M_B
+    end
+    min_η = typemax(real(promote_type(T1, T2, T3)))
+
+    current_M_A = [similar(M_A[1]) for _ ∈ 1:n_A]
+    current_M_B = [similar(M_B[1]) for _ ∈ 1:n_B]
+    optimal_idx_A = zeros(Int, n_A)
+    optimal_idx_B = zeros(Int, n_B)
+    for idx_A in combinations(1:length(M_A), n_A)
+        for j ∈ 1:n_A
+            current_M_A[j] = newM_A[idx_A[j]]
+        end
+        for idx_B in combinations(1:length(M_B), n_B)
+            for j ∈ 1:n_B
+                current_M_B[j] = newM_B[idx_B[j]]
+            end
+            FP = tensor_probability(ρ, current_M_A, current_M_B)
+            FP_noise = tensor_probability(noise, current_M_A, current_M_B)
+            current_η = _visibility_nonlocality_behaviour_lp(FP, FP_noise; upper, solver)
+            if current_η > 0 && current_η < min_η
+                optimal_idx_A = idx_A
+                optimal_idx_B = idx_B
+                min_η = current_η
+            end
+        end
+    end
+    if return_measurements
+        return min_η, M_A[optimal_idx_A], M_B[optimal_idx_B]
+    else
+        return min_η
+    end
+end
 export visibility_nonlocality_finite
 
 function _visibility_nonlocality_behaviour_lp(
