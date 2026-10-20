@@ -4,6 +4,8 @@ Discussions:
 - Are all the functions applicable to real states?
 
 Tasks:
+- Improve capibara
+- License and CI ?
 - Add tests for polytope_symmetric and critical radius symmetric
 - Easy access noise (like Chau's and related)
 - Adjust shrinking factor and remaining functions for real states
