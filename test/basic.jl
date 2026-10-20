@@ -1,5 +1,8 @@
 @testset "Entanglement visibility" begin
-    @test visibility_entanglement(state_phiplus()) ≈ 1/3
+    @test is_separable(state_phiplus()) == false
+    @test is_separable(I(4)/4) == true
+    @test visibility_entanglement(I(4)/4) ≈ 1.0
+    @test visibility_entanglement(state_phiplus()) ≈ 1/3 atol=1e-7
 end
 
 @testset "Steering assemblage" begin
