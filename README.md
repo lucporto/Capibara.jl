@@ -1,10 +1,10 @@
 # Capibara.jl
 
-`Capibara` is a Julia package for studying entanglement, steering, and Bell nonlocality of two-qubit states under projective measurements. It includes methods for constructing local hidden-state (LHS) and local hidden-variable (LHV) models, as well as for proving that a state demonstrates steering and nonlocality. One of the main goals of this project is to be user-friendly and simple to use.
+This is a package for studying entanglement, steering, and Bell nonlocality of two-qubit states under projective measurements. It includes methods for constructing local hidden-state (LHS) and local hidden-variable (LHV) models, as well as for certifying that a state demonstrates steering and nonlocality. One of the main goals of this project is to be user-friendly and simple to use.
 
 ## Visibility bounds
 
-Consider any given two-qubit state `ρ`. We want to compute the maximum value of η for which the state
+Consider any given two-qubit state `ρ`. We want to compute the maximum value of `η` for which the state
 
 ```text
 η * ρ + (1 - η) * noise,    0 ≤ η ≤ 1
@@ -12,7 +12,7 @@ Consider any given two-qubit state `ρ`. We want to compute the maximum value of
 
 where `noise` can also be any noisy state, exhibits steering or Bell nonlocality.
 
-The methods in `Capibara` aim at computing lower and upper bounds on such critical visibilities. The default noise is the maximally mixed state `I₄ / 4`. For most methods, a custom separable density matrix can be supplied with the `noise` keyword argument.
+The methods in the package aim at computing lower and upper bounds on such critical visibilities. The default noise is the maximally mixed state `I₄ / 4`. For most methods, a custom separable density matrix can be supplied with the `noise` keyword argument.
 
 ## Installation
 
@@ -25,7 +25,7 @@ Pkg.add(url = "https://github.com/lucporto/CAPIBARA.jl")
 
 ## Quick start
 
-Supply a two-qubit density matrix to `capibara` to print several visibility bounds using the default methods:
+Supply a two-qubit density matrix to the function `capibara` to print several visibility bounds using the default methods:
 
 ```julia
 using CAPIBARA, Ket
