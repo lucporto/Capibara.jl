@@ -1,20 +1,12 @@
 Discussions:
-- Add checks for two-qubit states, and dichotomic measurements?
-- In visibility_nonlocality_cc we could add an extra term in the convex combination using the LP method for LHV
-- Is the upper bound coming from the Frank-Wolfe reliable? Or should we always check it with the given Bell inequality?
 - Return the model in visibility_nonlocality_fw?
 - Find example where local_bound_mip is better than Ket.local_bound ? I tested a bit and Ket's local bound seemed to always be better
-- Discuss visibility_nonlocality_chsh (and visibility_entanglement) ? If we should implement it, what is the best way (Roots.jl?) ?
 - Are all the functions applicable to real states?
-- Default noise I(4)/4 ?
 
 Tasks:
 - Add tests for polytope_symmetric and critical radius symmetric
-- Default solver
 - Easy access noise (like Chau's and related)
 - Adjust shrinking factor and remaining functions for real states
-- Run visibility_nonlocality on the 1k example
-- Maybe optimize further the symmetrised version of Chau?
 
 Minor:
 - Better name for polytope_bidu_small and polytope_bidu_big?
