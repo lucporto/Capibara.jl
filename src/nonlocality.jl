@@ -3,15 +3,15 @@
     ρ::AbstractMatrix{T1},
     M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_bidu_small(),
     M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_polyhedronisme(136);
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix = I(4)/4,
     upper = false,
     verbose = false,
     time_limit = 120.,
-    solver = HiGHS.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+    solver = HiGHS.Optimizer)
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using a linear programming-based method (see reference below).
 The quality of this bound is dictated by the sets of measurements `M_A` and `M_B`.
-By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+By default, `noise = Id/4`.
 
 Other arguments:
 - `upper`: if `true`, computes instead an upper bound for such an `η`.
@@ -27,12 +27,14 @@ function visibility_nonlocality_lp(
     ρ::AbstractMatrix{<:Number},
     M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron(),
     M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(136);
-    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     verbose = false,
     time_limit = 120.,
     solver = HiGHS.Optimizer
 )
+    @assert size(ρ) == (4, 4)
+    is_separable(ρ) && return 1.0
     if !upper
         s_A = shrinking_factor(M_A)
         s_B = shrinking_factor(M_B)
@@ -53,7 +55,7 @@ export visibility_nonlocality_lp
     ρ::AbstractMatrix{<:Number},
     M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16),
     M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16);
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix = I(4)/4,
     upper = false,
     marg = true,
     time_limit = 120,
@@ -62,10 +64,10 @@ export visibility_nonlocality_lp
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using a Frank-Wolfe algorithm (see reference below).
 The quality of this bound is dictated by the sets of measurements `M_A` and `M_B`.
-By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+By default, `noise = Id/4`.
 
 Other arguments:
-- `upper`: if `true`, computes instead an upper bound for such an `η`. For the moment, it is recommended to check this value with the corresponding inequality.
+- `upper`: if `true`, returns a heuristic upper bound and the corresponding inequality. This upper bound is not granted to be correct, an inequality is also returned to verify the result. For separable inputs, returns `(1.0, nothing)`.
 - `marg`: if `false`, the algorithm does not consider the single party correlators.
 - `time_limit`: sets the corresponding time limit (in seconds) for the algorithm.
 - `digits`: number of digits of the computed answer, `5` by default.
@@ -76,7 +78,7 @@ function visibility_nonlocality_fw(
     ρ::AbstractMatrix{T},
     M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16),
     M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(16);
-    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     marg = true,
     time_limit = 120,
@@ -84,6 +86,10 @@ function visibility_nonlocality_fw(
     tol = 10Base.rtoldefault(real(T)),
     kwargs...
 ) where {T<:Number}
+    @assert size(ρ) == (4, 4)
+    if is_separable(ρ)
+        return upper ? (1.0, nothing) : 1.0
+    end
     if !upper
         s_A = shrinking_factor(M_A)
         s_B = shrinking_factor(M_B)
@@ -98,6 +104,7 @@ function visibility_nonlocality_fw(
     lower_bound, upper_bound, lhv_model, ineq = BellPolytopes.nonlocality_threshold(FC, 0, 1.1; marg, o=FC_noise, time_limit, digits, epsilon=tol, kwargs...)
 
     if upper
+        isnothing(ineq) && return 1.0, nothing
         return upper_bound, tensor_probability(BellPolytopes.move_marg(ineq, 1))
     else
         FC_lhv_model = sum(lhv_model[λ][1] * lhv_model[λ][2] for λ ∈ eachindex(lhv_model))
@@ -111,14 +118,14 @@ export visibility_nonlocality_fw
 
 """
     visibility_nonlocality_cc(
-    ρ::AbstractMatrix{T1},
-    σ_local::Vector{<:AbstractMatrix{T2}};
-    noise::AbstractMatrix = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    ρ::AbstractMatrix{<:Number},
+    σ_local::Vector{<:AbstractMatrix{<:Number}};
+    noise::AbstractMatrix = I(4)/4,
     verbose = false,
-    solver = HiGHS.Optimizer{Ket._solver_type(promote_type(T1, T2))})
+    solver = Hypatia.Optimizer)
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using the local states `σ_local`.
-By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+By default, `noise = Id/4`.
 
 Other arguments:
 - `verbose`: determines whether solver output is printed.
@@ -127,12 +134,14 @@ Other arguments:
 Reference: Villegas-Aguilar et al. [arXiv:2309.06501](https://arxiv.org/abs/2309.06501)
 """
 function visibility_nonlocality_cc(
-    ρ::AbstractMatrix{T1},
-    σ_local::Vector{<:AbstractMatrix{T2}};
-    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    ρ::AbstractMatrix{<:Number},
+    σ_local::Vector{<:AbstractMatrix{<:Number}};
+    noise::AbstractMatrix{<:Number} = I(4)/4,
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
-) where {T1<:Number, T2<:Number}
+    solver = Hypatia.Optimizer
+)
+    @assert size(ρ) == (4, 4)
+    is_separable(ρ) && return 1.0
     n = length(σ_local)
 
     model = Model(solver)
@@ -169,34 +178,38 @@ export visibility_nonlocality_cc
 
 """
     visibility_nonlocality_finite(
-    ρ::AbstractMatrix{T1},
+    ρ::AbstractMatrix{<:Number},
     n::Integer,
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
-    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     return_measurements = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+    solver = HiGHS.Optimizer)
 
-Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all sets of `n` dichotomic measurements on Alice's side.
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all sets of `n` dichotomic measurements on Alice's side.
 The quality of this bound is dictated by the measurements `M_A` and `M_B`.
-By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+By default, `noise = Id/4`.
 
 Other arguments:
 - `upper`: if `true`, computes instead an upper bound for such an `η`.
-- `return_measurements`: if `true`, returns a subset of `M_A` containing `n` measurements for which the resulting behaviour with the state `ρ` has lower nonlocality visibility.  
+- `return_measurements`: if `true`, returns a subset of `M_A` containing `n` measurements for which the resulting behaviour with the state `ρ` has lower nonlocality visibility. For separable inputs, returns the first `n` measurements.
 - `solver`: determines the solver for the underlying linear program. 
 """
 function visibility_nonlocality_finite(
-    ρ::AbstractMatrix{T1},
+    ρ::AbstractMatrix{<:Number},
     n::Integer,
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
-    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     return_measurements = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
-) where {T1<:Number, T2<:Number, T3<:Number}
+    solver = HiGHS.Optimizer
+)
+    @assert size(ρ) == (4, 4)
+    if is_separable(ρ)
+        return return_measurements ? (1.0, M_A[1:n]) : 1.0
+    end
     if !upper
         s_A = shrinking_factor(M_A)
         s_B = shrinking_factor(M_B)
@@ -206,7 +219,7 @@ function visibility_nonlocality_finite(
         newM_A = M_A
         newM_B = M_B
     end
-    min_η = typemax(real(promote_type(T1, T2, T3)))
+    min_η = Inf
 
     current_M_A = [similar(M_A[1]) for _ ∈ 1:n]
     optimal_idx = zeros(Int, n)
@@ -217,7 +230,7 @@ function visibility_nonlocality_finite(
         FP = tensor_probability(ρ, current_M_A, newM_B)
         FP_noise = tensor_probability(noise, current_M_A, newM_B)
         current_η = _visibility_nonlocality_behaviour_lp(FP, FP_noise; upper, solver)
-        if current_η > 0 && current_η < min_η
+        if current_η < min_η
             optimal_idx = idx
             min_η = current_η
         end
@@ -231,36 +244,40 @@ end
 
 """
     visibility_nonlocality_finite(
-    ρ::AbstractMatrix{T1},
+    ρ::AbstractMatrix{<:Number},
     n_A::Integer,
     n_B::Integer,
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
-    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     return_measurements = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))})
+    solver = HiGHS.Optimizer)
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all sets of `n_A` dichotomic measurements on Alice's side and `n_B` dichotomic measurements on Bob's side.
 The quality of this bound is dictated by the measurements `M_A` and `M_B`.
-By default, `noise = Id/2 ⊗ Trₐ(ρ)`.
+By default, `noise = Id/4`.
 
 Other arguments:
 - `upper`: if `true`, computes instead an upper bound for such an `η`.
-- `return_measurements`: if `true`, returns a subset of `M_A` containing `n_A` measurements and a subset of `M_B` containing `n_B` measurements for which the resulting behaviour with the state `ρ` has lower nonlocality visibility.  
+- `return_measurements`: if `true`, returns a subset of `M_A` containing `n_A` measurements and a subset of `M_B` containing `n_B` measurements for which the resulting behaviour with the state `ρ` has lower nonlocality visibility. For separable inputs, returns the first `n_A` and `n_B` measurements, respectively.
 - `solver`: determines the solver for the underlying linear program. 
 """
 function visibility_nonlocality_finite(
-    ρ::AbstractMatrix{T1},
+    ρ::AbstractMatrix{<:Number},
     n_A::Integer,
     n_B::Integer,
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron();
-    noise::AbstractMatrix{<:Number} = kron(I(2) / 2, partial_trace(ρ, 1, [2, 2])),
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron(),
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     return_measurements = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2, T3))}
-) where {T1<:Number, T2<:Number, T3<:Number}
+    solver = HiGHS.Optimizer
+)
+    @assert size(ρ) == (4, 4)
+    if is_separable(ρ)
+        return return_measurements ? (1.0, M_A[1:n_A], M_B[1:n_B]) : 1.0
+    end
     if !upper
         s_A = shrinking_factor(M_A)
         s_B = shrinking_factor(M_B)
@@ -270,7 +287,7 @@ function visibility_nonlocality_finite(
         newM_A = M_A
         newM_B = M_B
     end
-    min_η = typemax(real(promote_type(T1, T2, T3)))
+    min_η = Inf
 
     current_M_A = [similar(M_A[1]) for _ ∈ 1:n_A]
     current_M_B = [similar(M_B[1]) for _ ∈ 1:n_B]
@@ -287,7 +304,7 @@ function visibility_nonlocality_finite(
             FP = tensor_probability(ρ, current_M_A, current_M_B)
             FP_noise = tensor_probability(noise, current_M_A, current_M_B)
             current_η = _visibility_nonlocality_behaviour_lp(FP, FP_noise; upper, solver)
-            if current_η > 0 && current_η < min_η
+            if current_η < min_η
                 optimal_idx_A = idx_A
                 optimal_idx_B = idx_B
                 min_η = current_η
@@ -303,13 +320,13 @@ end
 export visibility_nonlocality_finite
 
 function _visibility_nonlocality_behaviour_lp(
-    FP::Array{T1,4},
-    noise::Array{T2, 4} = fill(1/prod(size(FP)[1:2]), size(FP));
+    FP::Array{<:Real,4},
+    noise::Array{<:Real, 4} = fill(1/prod(size(FP)[1:2]), size(FP));
     upper=false,
     verbose = false,
     time_limit = 0.,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
-) where {T1<:Real, T2<:Real}
+    solver = HiGHS.Optimizer
+)
     tmp_ins = size(FP)[3:4]
     if tmp_ins[1] < tmp_ins[2]
         tmp_ins = tmp_ins[[2, 1]]::NTuple{2,Int}
@@ -356,9 +373,9 @@ function _visibility_nonlocality_behaviour_lp(
     else
         @warn raw_status(model)
         if upper
-            return Ket._solver_type(promote_type(T1, T2))(1)
+            return 1.0
         else
-            return Ket._solver_type(promote_type(T1, T2))(0)
+            return 0.0
         end
     end
 end

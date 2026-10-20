@@ -26,11 +26,11 @@ end
 export unsteerable_bound
 
 """
-    local_bound_mip(G::AbstractArray{T,4}; solver = HiGHS.Optimizer) where {T<:Real}
+    local_bound_mip(G::AbstractArray{<:Real,4}; solver = HiGHS.Optimizer)
 
 Computes the local bound of a Bell functional `G`` using a mixed-integer programming-based method.
 """
-function local_bound_mip(G::AbstractArray{T,4}; return_strategy = false, verbose = false, solver = HiGHS.Optimizer) where {T<:Real}
+function local_bound_mip(G::AbstractArray{<:Real,4}; return_strategy = false, verbose = false, solver = HiGHS.Optimizer)
     oA, oB, mA, mB = size(G)
     model = Model(solver)
     verbose || set_silent(model)
@@ -74,6 +74,7 @@ function inequality_score_steering(
     W::AbstractMatrix{<:AbstractMatrix{T2}};
     return_measurements = false
 ) where {T1,T2}
+    @assert size(W, 1) == 2 "The steering witness must have exactly two outcomes."
     ρ = permute_systems(ρ, [2, 1], [2, 2])
     W_reduced = steering_assemblage(ρ, eachcol(W))
     M = [[Hermitian(zeros(promote_type(T1, T2), 2, 2)) for _ ∈ axes(W, 1)] for _ ∈ axes(W, 2)]
@@ -237,12 +238,12 @@ end
 
 #useful for visibility_steering_seesaw
 function _inequality_score_sdp(
-    ρ::AbstractMatrix{T1},
-    W::AbstractMatrix{<:AbstractMatrix{T2}};
+    ρ::AbstractMatrix{<:Number},
+    W::AbstractMatrix{<:AbstractMatrix{<:Number}};
     return_measurements = false,
     verbose = false,
-    solver = Hypatia.Optimizer{Ket._solver_type(promote_type(T1, T2))}
-) where {T1<:Number,T2<:Number}
+    solver = Hypatia.Optimizer
+)
     o, m = size(W)
 
     model = Model(solver)
