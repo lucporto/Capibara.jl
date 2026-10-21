@@ -60,5 +60,34 @@ visibility_chsh(ρ)         # ≈ 1/√2
 | Violations of the Clauser-Horne-Shimony-Holt (CHSH) inequality | `max_chsh`, `visibility_chsh` |
 | Steering and Bell inequalities | `inequality_score_steering`, `inequality_score_seesaw`, `inequality_score_outer` |
 
-The package also provides state families, measurement sets, and Bloch-sphere polytopes, which are useful for several methods. Function docstrings describe the arguments, assumptions, and references.
+These methods are briefly explained in the paper, and function docstrings describe the arguments, assumptions, and references.
 For example, enter `?visibility_steering_lp` in the Julia REPL.
+
+## Measurements and polytopes
+
+Several methods make use of polytopes on the Bloch sphhere or finite sets of qubit projective measurements to compute the desired visibilities. These polytopes and sets of measurements can be given as arguments of the respective methods, as documented in the docstrings.
+
+The package provides simple constructions of polytopes and measurements.
+The simplest way to construct these is to specify the desired number of vertices or measurements:
+
+```julia
+pol = polytope(90)       # 90 three-dimensional unit vectors.
+M = measurements(100)   # 100 measurements, each containing two 2×2 outcome projectors.
+```
+
+Both functions choose a construction based on the requested size.
+More specialized methods let you choose the construction explicitly:
+
+| Construction | Polytope function | Measurement function |
+| --- | --- | --- |
+| Icosahedron | `polytope_icosahedron()` — 12 vertices | `measurements_icosahedron()` — 6 measurements |
+| Fibonacci lattice on the sphere | `polytope_fibonacci(m)` | — |
+| Fibonacci construction on a hemisphere | `polytope_half_fibonacci(m)` | `measurements_half_fibonacci(m)` |
+| Spherical coverings | `polytope_spherical_covering(m)` | — |
+| Latitudinal grid with `p` circles, `q` points per circle, and two poles | `polytope_symmetric(p, q)` | — |
+| Polyhedronisme constructions | — | `measurements_polyhedronisme(m)` |
+| Random measurements sampled according to the Haar measure | — | `measurements_projective_random(m)` |
+
+For a single random measurement, use `random_projective_measurement()`.
+
+Function docstrings list the supported sizes and references. For example, enter `?polytope_spherical_covering` or `?measurements_polyhedronisme` in the Julia REPL.

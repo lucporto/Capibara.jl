@@ -1,14 +1,16 @@
 Discussions:
 - Return the model in visibility_nonlocality_fw?
 - Find example where local_bound_mip is better than Ket.local_bound ? I tested a bit and Ket's local bound seemed to always be better
-- Are all the functions applicable to real states?
+- Study two rebits?
 
 Tasks:
-- Improve capibara
+- Study lhv finite vs inequality violations
+- Improve the function `capibara`
 - License and CI ?
-- Add tests for polytope_symmetric and critical radius symmetric
-- Easy access noise (like Chau's and related)
-- Adjust shrinking factor and remaining functions for real states
+- Easy access noise (like Chau's and related) ?
 
-Minor:
-- Better name for polytope_bidu_small and polytope_bidu_big?
+For the paper:
+- Histogram of CHSH violations
+- Compute LHS visibilities of mafalda and MM
+- Plot visibiliites of mafalda and MM
+- Estimate volumes
