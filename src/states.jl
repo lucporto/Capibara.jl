@@ -70,7 +70,7 @@ states_lhv() = states_lhv(ComplexF64)
 export states_lhv
 
 """
-    state_collinsgisin(::Type{T}, η::Real) where {T}
+    state_collinsgisin([T = ComplexF64,] η = 0.85) where {T}
 
 Returns the state `η * |ϕ⟩⟨ϕ| + (1 - η) * |0,1⟩⟨0,1|`, where `|ϕ⟩ = (2|0,0⟩ + |1,1⟩) / √5`
 """

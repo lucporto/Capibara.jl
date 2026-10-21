@@ -10,7 +10,7 @@ Consider any given two-qubit state `ρ`. We want to compute the maximum value of
 η * ρ + (1 - η) * noise,    0 ≤ η ≤ 1
 ```
 
-exhibits steering or Bell nonlocality. Here, `noise` can be any two-qubit state. For most methods, it can be chosen by the user via the `noise` keyword argument. The default noise is the maximally mixed state `I₄ / 4`.
+exhibits steering or Bell nonlocality. Here, `noise` can be any separable two-qubit state. For most methods, it can be chosen by the user via the `noise` keyword argument. The default noise is the maximally mixed state `I₄ / 4`.
 
 The methods in the package compute lower and upper bounds on such critical visibilities. 
 
@@ -58,7 +58,7 @@ visibility_chsh(ρ)         # ≈ 1/√2
 | Bell nonlocality under all projective measurements | `visibility_nonlocality_lp`, `visibility_nonlocality_fw`, `visibility_nonlocality_cc` |
 | Bell nonlocality with a bounded number of settings | `visibility_nonlocality_finite` |
 | Violations of the Clauser-Horne-Shimony-Holt (CHSH) inequality | `max_chsh`, `visibility_chsh` |
-| Steering and Bell inequalities | `inequality_score_steering`, `inequality_score_seesaw`, `inequality_score_outer` |
+| Steering and Bell inequalities | `inequality_score_steering`, `inequality_score_seesaw`, `inequality_score_outer`, `visibility_inequality_seesaw`, `visibility_inequality_outer` |
 
 These methods are briefly explained in the paper, and function docstrings describe the arguments, assumptions, and references.
 For example, enter `?visibility_steering_lp` in the Julia REPL.

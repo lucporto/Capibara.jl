@@ -15,6 +15,7 @@ end
     cg_state = state_collinsgisin()
     random_rho = random_state(4)
     chsh = game_chsh()
+    chsh_local_bound = bound_local(chsh)
     i3322 = tensor_probability(game_inn22(), (2,2,3,3))
     @test max_chsh(phiplus) ≈ 2 * sqrt(2)
     @test visibility_chsh(phiplus) ≈ 1/√2 atol=1e-7
@@ -25,4 +26,15 @@ end
     @test inequality_score_seesaw(cg_state, i3322) > 1
     @test inequality_score_outer(random_rho, chsh) ≥ inequality_score_seesaw(random_rho, chsh)
     @test inequality_score_outer(random_rho, i3322) ≥ inequality_score_seesaw(random_rho, i3322)
+
+    η_exact = visibility_chsh(phiplus)
+    η_upper, M_A, M_B = visibility_inequality_seesaw(phiplus, chsh; return_measurements = true)
+    η_lower = visibility_inequality_outer(phiplus, chsh)
+    @test 0 < η_lower ≤ η_exact ≤ η_upper
+    @test dot(tensor_probability(η_upper * phiplus + (1 - η_upper) * I(4)/4, M_A, M_B), chsh) > chsh_local_bound
+    @test inequality_score_outer(η_lower * phiplus + (1 - η_lower) * I(4)/4, chsh) ≤ chsh_local_bound + 1e-10
+
+    η, M_A, M_B = visibility_inequality_seesaw(cg_state, i3322; return_measurements = true)
+    @test 0 < η < 1
+    @test dot(tensor_probability(η * cg_state + (1 - η) * I(4)/4, M_A, M_B), i3322) > bound_local(i3322)
 end

@@ -74,7 +74,8 @@ function inequality_score_steering(
     W::AbstractMatrix{<:AbstractMatrix{T2}};
     return_measurements = false
 ) where {T1,T2}
-    @assert size(W, 1) == 2 "The steering witness must have exactly two outcomes."
+    @assert size(ρ) == (4,4)
+    @assert size(W, 1) == 2
     ρ = permute_systems(ρ, [2, 1], [2, 2])
     W_reduced = steering_assemblage(ρ, eachcol(W))
     M = [[Hermitian(zeros(promote_type(T1, T2), 2, 2)) for _ ∈ axes(W, 1)] for _ ∈ axes(W, 2)]
@@ -91,15 +92,17 @@ export inequality_score_steering
 """
     inequality_score_seesaw(
     ρ::AbstractMatrix{T1},
-    G::AbstractArray{T2, 4};
+    G::AbstractArray{T2, 4},
+    Ma::Vector{<:AbstractVector{<:AbstractMatrix{T3}}};
     min_increase = 1e-5,
     max_iter = 20,
     return_measurements = false,
     verbose = false
-) where {T1,T2<:Real}
+) where {T1,T2<:Real,T3}
 
 Computes a lower bound on the maximum value of the Bell functional `G` with the given state `ρ` using the seesaw heuristic.
 That is, searches for the measurements `A` and `B` such that `p[a, b, x, y] = Tr(A[x][a] ⊗ B[y][b] ρ)` maximizes `dot(p, G)`.
+`Ma` is the initial guess for Alice's measurements.
 
 Other arguments:
 - `min_increase`: determines minimal increase so that the algorithm executes a new iteration.
@@ -111,29 +114,32 @@ Reference: Pál and Vértesi, [arXiv:1006.3032](https://arxiv.org/abs/1006.3032)
 """
 function inequality_score_seesaw(
     ρ::AbstractMatrix{T1},
-    G::AbstractArray{T2, 4};
+    G::AbstractArray{T2, 4},
+    Ma::Vector{<:AbstractVector{<:AbstractMatrix{T3}}};
     min_increase = 1e-5,
     max_iter = 20,
     return_measurements = false,
     verbose = false
-) where {T1,T2<:Real}
-    T = complex(promote_type(T1, T2))
+) where {T1,T2<:Real,T3}
+    @assert size(ρ) == (4, 4)
+    @assert size(G, 1) == size(G, 2) == 2
+    T = complex(promote_type(T1, T2, T3))
     scenario = size(G)
     ins = scenario[3:4]
     ρ_swapped = permute_systems(ρ, [2, 1])
-    Ma = [[Hermitian(zeros(T, 2, 2)) for _ ∈ 1:2] for _ ∈ 1:ins[1]]
-    Mb = measurements_half_fibonacci(T, ins[2])
+    Ma = [[Hermitian(Matrix{T}(M)) for M ∈ measurement] for measurement ∈ Ma]
+    Mb = [[Hermitian(zeros(T, 2, 2)) for _ ∈ 1:2] for _ ∈ 1:ins[2]]
 
     old_score = typemin(real(T))
     local σ_a, σ_b, Wa, Wb, new_score
     i = 1
     while true
-        σ_b = steering_assemblage(ρ_swapped, Mb)
-        Wa = [sum(G[a, b, x, y] * σ_b[b, y] for b ∈ 1:2, y ∈ 1:ins[2]) for a ∈ 1:2, x ∈ 1:ins[1]]
-        _optimize_measurements!(Wa, Ma)
         σ_a = steering_assemblage(ρ, Ma)
         Wb = [sum(G[a, b, x, y] * σ_a[a, x] for a ∈ 1:2, x ∈ 1:ins[1]) for b ∈ 1:2, y ∈ 1:ins[2]]
         _optimize_measurements!(Wb, Mb)
+        σ_b = steering_assemblage(ρ_swapped, Mb)
+        Wa = [sum(G[a, b, x, y] * σ_b[b, y] for b ∈ 1:2, y ∈ 1:ins[2]) for a ∈ 1:2, x ∈ 1:ins[1]]
+        _optimize_measurements!(Wa, Ma)
         new_score = dot(tensor_probability(ρ, Ma, Mb), G)
         if (new_score - old_score) ≤ min_increase || i ≥ max_iter
             break
@@ -142,11 +148,54 @@ function inequality_score_seesaw(
         old_score = new_score
         i += 1
     end
-    if return_measurements
-        return new_score, Ma, Mb
-    else
-        return new_score
+    return return_measurements ? (new_score, Ma, Mb) : new_score
+end
+
+"""
+    inequality_score_seesaw(
+    ρ::AbstractMatrix{T1},
+    G::AbstractArray{T2, 4};
+    n_trials = 100,
+    min_increase = 1e-5,
+    max_iter = 20,
+    return_measurements = false,
+    verbose = false
+) where {T1,T2<:Real}
+
+Computes a lower bound on the maximum value of the Bell functional `G` with the given state `ρ` using the seesaw heuristic.
+That is, searches for the measurements `A` and `B` such that `p[a, b, x, y] = Tr(A[x][a] ⊗ B[y][b] ρ)` maximizes `dot(p, G)`.
+Returns the best score found across all runs.
+
+Other arguments:
+- `n_trials`: total number of trials.
+- `min_increase`: determines minimal increase so that the algorithm executes a new iteration.
+- `max_iter`: determines the maximal number of iterations of the algorithm.
+- `return_measurements`: if `true`, returns the measurements `A` and `B`.
+- `verbose`: if `true`, prints the value of the functional at each step of the algorithm.
+
+Reference: Pál and Vértesi, [arXiv:1006.3032](https://arxiv.org/abs/1006.3032)
+"""
+function inequality_score_seesaw(
+    ρ::AbstractMatrix{T1},
+    G::AbstractArray{T2, 4};
+    n_trials = 100,
+    min_increase = 1e-5,
+    max_iter = 20,
+    return_measurements = false,
+    verbose = false
+) where {T1,T2<:Real}
+    T = complex(promote_type(T1, T2))
+    scenario = size(G)
+    ins = scenario[3:4]
+    Ma = measurements_half_fibonacci(T, ins[1])
+    score, Ma, Mb = inequality_score_seesaw(ρ, G, Ma; min_increase, max_iter, return_measurements = true, verbose)
+    for _ ∈ 2:n_trials
+        tmp_score, tmp_Ma, tmp_Mb = inequality_score_seesaw(ρ, G, measurements_projective_random(T, ins[1]); min_increase, max_iter, return_measurements = true, verbose)
+        if tmp_score > score
+            score, Ma, Mb = tmp_score, tmp_Ma, tmp_Mb
+        end
     end
+    return return_measurements ? (score, Ma, Mb) : score
 end
 export inequality_score_seesaw
 
@@ -154,7 +203,7 @@ export inequality_score_seesaw
     inequality_score_outer(
     ρ::AbstractMatrix{T1},
     G::AbstractArray{T2, 4},
-    M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron()
+    Ma::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron()
 ) where {T1, T2<:Real, T3}
 
 Computes an upper bound on the maximum value of the Bell functional `G` with the given state `ρ`.
@@ -163,15 +212,17 @@ That is, computes a value greater than `dot(p, G)` for any `p[a, b, x, y] = Tr(A
 function inequality_score_outer(
     ρ::AbstractMatrix{T1},
     G::AbstractArray{T2, 4},
-    M::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron()
+    Ma::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_icosahedron()
 ) where {T1, T2<:Real, T3}
+    @assert size(ρ) == (4, 4)
+    @assert size(G, 1) == size(G, 2) == 2
     scenario = size(G)
     ins = scenario[3:4]
 
-    s = shrinking_factor(M)
-    newM = [[M[x][a] / s + (1-1/s)*tr(M[x][a])*I(2)/2 for a ∈ eachindex(M[x])] for x ∈ eachindex(M)]
+    s = shrinking_factor(Ma)
+    newM = [[Ma[x][a] / s + (1-1/s)*tr(Ma[x][a])*I(2)/2 for a ∈ eachindex(Ma[x])] for x ∈ eachindex(Ma)]
     anti_newM = [[newM[x][2], newM[x][1]] for x ∈ eachindex(newM)]
-    ids = [[M[1][1] + M[1][2], 0 * M[1][1]], [0 * M[1][1], M[1][1] + M[1][2]]]
+    ids = [[Ma[1][1] + Ma[1][2], 0 * Ma[1][1]], [0 * Ma[1][1], Ma[1][1] + Ma[1][2]]]
     ext_newM = vcat(newM, anti_newM, ids)
 
     max_score = typemin(real(promote_type(T1, T2, T3)))
@@ -190,6 +241,124 @@ function inequality_score_outer(
     return max_score
 end
 export inequality_score_outer
+
+"""
+    visibility_inequality_seesaw(
+        ρ::AbstractMatrix{<:Number},
+        G::AbstractArray{<:Real, 4},
+        bound = bound_local(G);
+        noise = I(4)/4,
+        atol = 1e-5,
+        score_atol = 1e-10,
+        n_trials = 100,
+        min_increase = 1e-5,
+        max_iter = 20,
+        return_measurements = false,
+        verbose = false)
+
+Computes `η_upper` such that for any `η > η_upper`, the state `η * ρ + (1 - η) * noise` violates the inequality `dot(p, G) ≤ bound`.
+The inequality `G` must have two outcomes per party.
+The default noise is the maximally mixed state.
+
+Other arguments:
+- `atol`: precision of the returned visibility.
+- `score_atol`: a score must exceed `bound + score_atol` to count as a violation.
+- `n_trials`: total number of see-saw trials at each tested visibility.
+- `min_increase`, `max_iter`: convergence controls for each see-saw search.
+- `return_measurements`: if `true`, returns `(η, M_A, M_B)` with measurements witnessing violation at the returned `η`, or `(1.0, nothing, nothing)` if none is found.
+- `verbose`: prints each tested visibility and score.
+"""
+function visibility_inequality_seesaw(
+    ρ::AbstractMatrix{<:Number},
+    G::AbstractArray{<:Real, 4},
+    bound = bound_local(G);
+    noise::AbstractMatrix{<:Number} = I(4)/4,
+    atol = 1e-5,
+    score_atol = 1e-10,
+    n_trials::Integer = 100,
+    min_increase = 1e-5,
+    max_iter = 20,
+    return_measurements = false,
+    verbose = false
+)
+    if is_separable(ρ)
+        return return_measurements ? (1.0, nothing, nothing) : 1.0
+    end
+    score, M_A, M_B = inequality_score_seesaw(ρ, G; n_trials, min_increase, max_iter, return_measurements = true)
+    verbose && println("η = 1.0, score = $score")
+    if score ≤ bound + score_atol
+        return return_measurements ? (1.0, nothing, nothing) : 1.0
+    end
+
+    lower = 0.0
+    upper = 1.0
+    while upper - lower > atol
+        η = (lower + upper) / 2
+        (η == lower || η == upper) && break
+        score, current_A, current_B = inequality_score_seesaw(η * ρ + (1 - η) * noise, G; n_trials, min_increase, max_iter, return_measurements = true)
+        verbose && println("η = $η, score = $score")
+        if score > bound + score_atol
+            upper = η
+            M_A, M_B = current_A, current_B
+        else
+            lower = η
+        end
+    end
+    return return_measurements ? (upper, M_A, M_B) : upper
+end
+export visibility_inequality_seesaw
+
+"""
+    visibility_inequality_outer(
+        ρ::AbstractMatrix{<:Number},
+        G::AbstractArray{<:Real, 4},
+        bound = bound_local(G),
+        M::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+        noise::AbstractMatrix{<:Number} = I(4)/4,
+        atol = 1e-5,
+        score_atol = 1e-10,
+        verbose = false)
+
+Computes `η_lower` such that for any `η ≤ η_lower`, the state `η * ρ + (1 - η) * noise` does not violate the Bell inequality `dot(p, G) ≤ bound`.
+The inequality `G` must have two outcomes per party, and `noise` must be separable.
+The default noise is the maximally mixed state.
+
+Other arguments:
+- `atol`: stopping width of the bisection interval, not the error of the outer approximation.
+- `score_atol`: a score must exceed `bound + score_atol` to count as a violation.
+- `verbose`: prints each tested visibility and score.
+"""
+function visibility_inequality_outer(
+    ρ::AbstractMatrix{<:Number},
+    G::AbstractArray{<:Real, 4},
+    bound = bound_local(G),
+    Ma::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = I(4)/4,
+    atol = 1e-5,
+    score_atol = 1e-10,
+    verbose = false
+)
+    (is_separable(ρ)) && return 1.0
+    score = inequality_score_outer(ρ, G, Ma)
+    verbose && println("η = 1.0, score = $score")
+    score ≤ bound + score_atol && return 1.0
+
+    lower = 0.0
+    upper = 1.0
+    while upper - lower > atol
+        η = (lower + upper) / 2
+        (η == lower || η == upper) && break
+        score = inequality_score_outer(η * ρ + (1 - η) * noise, G, Ma)
+        verbose && println("η = $η, score = $score")
+        if score ≤ bound + score_atol
+            lower = η
+        else
+            upper = η
+        end
+    end
+    return lower
+end
+export visibility_inequality_outer
 
 """
     _compute_inequality_score(σ::AbstractMatrix{<:AbstractMatrix{T}}) where {T})
