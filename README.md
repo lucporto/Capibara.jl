@@ -12,7 +12,7 @@ Consider any given two-qubit state `ρ`. We want to compute the maximum value of
 
 exhibits steering or Bell nonlocality. Here, `noise` can be any two-qubit state. For most methods, it can be chosen by the user via the `noise` keyword argument. The default noise is the maximally mixed state `I₄ / 4`.
 
-The methods in the package aim at computing lower and upper bounds on such critical visibilities. 
+The methods in the package compute lower and upper bounds on such critical visibilities. 
 
 ## Installation
 
