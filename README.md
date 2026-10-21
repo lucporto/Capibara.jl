@@ -10,9 +10,9 @@ Consider any given two-qubit state `ρ`. We want to compute the maximum value of
 η * ρ + (1 - η) * noise,    0 ≤ η ≤ 1
 ```
 
-where `noise` can also be any noisy state, exhibits steering or Bell nonlocality.
+exhibits steering or Bell nonlocality. Here, `noise` can be any two-qubit state. For most methods, it can be chosen by the user via the `noise` keyword argument. The default noise is the maximally mixed state `I₄ / 4`.
 
-The methods in the package aim at computing lower and upper bounds on such critical visibilities. The default noise is the maximally mixed state `I₄ / 4`. For most methods, a custom separable density matrix can be supplied with the `noise` keyword argument.
+The methods in the package aim at computing lower and upper bounds on such critical visibilities. 
 
 ## Installation
 
