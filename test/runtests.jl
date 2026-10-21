@@ -1,4 +1,4 @@
-using CAPIBARA
+using Capibara
 
 using LinearAlgebra
 using Ket

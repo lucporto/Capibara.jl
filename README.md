@@ -20,7 +20,7 @@ Install directly from GitHub in Julia:
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/lucporto/CAPIBARA.jl")
+Pkg.add(url = "https://github.com/lucporto/Capibara.jl")
 ```
 
 ## Quick start
@@ -28,7 +28,7 @@ Pkg.add(url = "https://github.com/lucporto/CAPIBARA.jl")
 Supply a two-qubit density matrix to the function `capibara` to print several visibility bounds using the default methods:
 
 ```julia
-using CAPIBARA, Ket
+using Capibara, Ket
 
 ρ = state_phiplus()
 capibara(ρ)

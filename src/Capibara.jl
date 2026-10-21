@@ -1,4 +1,4 @@
-module CAPIBARA
+module Capibara
 
 using JuMP
 using Ket
@@ -127,4 +127,4 @@ function _print_report(;
     println("════════════════════════════════════════════════════")
 end
 
-end # module CAPIBARA
+end # module Capibara
