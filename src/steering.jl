@@ -296,7 +296,7 @@ export visibility_steering_lp
 """
     visibility_steering_seesaw(
     ρ::AbstractMatrix{<:Number},
-    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_bidu_small();
+    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_ruiz(9);
     noise::AbstractMatrix = I(4)/4,
     min_decrease = 10^-5,
     max_iter = 20,
@@ -319,7 +319,7 @@ Reference: Bavaresco, Quintino, Guerini, Maciel, Cavalcanti, Terra Cunha [arXiv:
 """
 function visibility_steering_seesaw(
     ρ::AbstractMatrix{<:Number},
-    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_bidu_small();
+    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_ruiz(9);
     noise::AbstractMatrix{<:Number} = I(4)/4,
     min_decrease = 10^-5,
     max_iter = 20,

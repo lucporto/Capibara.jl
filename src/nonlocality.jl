@@ -1,7 +1,7 @@
 """
     visibility_nonlocality_lp(
     ρ::AbstractMatrix{T1},
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_bidu_small(),
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{T2}}} = measurements_icosahedron(),
     M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{T3}}} = measurements_polyhedronisme(136);
     noise::AbstractMatrix = I(4)/4,
     upper = false,
@@ -255,7 +255,7 @@ end
     solver = HiGHS.Optimizer)
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all sets of `n_A` dichotomic measurements on Alice's side and `n_B` dichotomic measurements on Bob's side.
-The quality of this bound is dictated by the measurements `M_A` and `M_B`.
+The quality of this bound is dictated by the measurements `M_A` and `M_B`. If only one measurement set is provided, uses it for both Alice and Bob.
 By default, `noise = Id/4`.
 
 Other arguments:
@@ -267,8 +267,8 @@ function visibility_nonlocality_finite(
     ρ::AbstractMatrix{<:Number},
     n_A::Integer,
     n_B::Integer,
-    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron(),
-    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+    M_A::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}},
+    M_B::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}};
     noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     return_measurements = false,
@@ -316,6 +316,18 @@ function visibility_nonlocality_finite(
     else
         return min_η
     end
+end
+function visibility_nonlocality_finite(
+    ρ::AbstractMatrix{<:Number},
+    n_A::Integer,
+    n_B::Integer,
+    M::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
+    noise::AbstractMatrix{<:Number} = I(4)/4,
+    upper = false,
+    return_measurements = false,
+    solver = HiGHS.Optimizer
+)
+    return visibility_nonlocality_finite(ρ, n_A, n_B, M, M; noise, upper, return_measurements, solver)
 end
 export visibility_nonlocality_finite
 

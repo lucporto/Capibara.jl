@@ -1,4 +1,24 @@
 """
+    measurements(m::Integer)
+
+Returns a vector of `m` qubit projective measurements, with a distribution in the Bloch sphere obtained with different recipes depending on the value of `m`:
+- `m=9` or `m=13`: see [`measurements_ruiz`]
+- `m` ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]: see [`measurements_polyhedronisme`]
+- Otherwise: see [`measurements_half_fibonacci`]
+
+The input `m` must be at least `2`.
+"""
+function measurements(m::Integer)
+    if m ∈ [9, 13]
+        return measurements_ruiz(ComplexF64, m)
+    elseif m ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
+        return measurements_polyhedronisme(m)
+    end
+    return measurements_half_fibonacci(ComplexF64, m)
+end
+export measurements
+
+"""
     random_projective_measurement([T = ComplexF64])
 
 Produces a random qubit projective measurement {|ψ⟩⟨ψ|, I - |ψ⟩⟨ψ|}, where the state |ψ⟩ is sampled according to the Haar measure.
@@ -33,28 +53,18 @@ measurements_icosahedron() = measurements_icosahedron(ComplexF64)
 export measurements_icosahedron
 
 """
-    measurements_bidu_small([T = ComplexF64])
+    measurements_ruiz([T = ComplexF64,] m::Integer)
 
-Produces a vector of 9 measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
+Produces a vector of `m` qubit projective measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
+The input `m` must be `9` or `13`, corresponding to the `18`- or `26`-vertex polytope from [`polytope_ruiz`](@ref).
 """
-function measurements_bidu_small(::Type{T}) where {T}
-    pol = polytope_bidu_small(real(T))[1:9]
+function measurements_ruiz(::Type{T}, m::Integer) where {T}
+    m ∈ (9, 13) || throw(ArgumentError("m must be 9 or 13"))
+    pol = polytope_ruiz(real(T), 2m)[1:m]
     return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
 end
-measurements_bidu_small() = measurements_bidu_small(ComplexF64)
-export measurements_bidu_small
-
-"""
-    measurements_bidu_big([T = ComplexF64])
-
-Produces a vector of 13 measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
-"""
-function measurements_bidu_big(::Type{T}) where {T}
-    pol = polytope_bidu_big(real(T))[1:13]
-    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
-end
-measurements_bidu_big() = measurements_bidu_big(ComplexF64)
-export measurements_bidu_big
+measurements_ruiz(m::Integer) = measurements_ruiz(ComplexF64, m)
+export measurements_ruiz
 
 """
     measurements_half_fibonacci([T = ComplexF64,] m::Integer)
@@ -98,7 +108,7 @@ Structures starting with `Ic` correspond to the icosahedron augmented with the r
 """
 function measurements_polyhedronisme(m::Integer)
     @assert m ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
-    vec = deserialize(string(@__DIR__, "/../data/measurements/measurements_polyhedronisme$(m).dat"))
+    vec = deserialize(string(@__DIR__, "/../data/measurements/measurements_polyhedronisme$(m).dat"))::Matrix{Float64}
     return povm_dichotomic.(bloch_operator(vec[i, :]) for i ∈ axes(vec, 1))
 end
 export measurements_polyhedronisme
