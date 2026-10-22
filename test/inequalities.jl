@@ -17,6 +17,7 @@ end
     chsh = game_chsh()
     chsh_local_bound = bound_local(chsh)
     i3322 = tensor_probability(game_inn22(), (2,2,3,3))
+    i3322_local_bound = bound_local(i3322)
     @test max_chsh(phiplus) ≈ 2 * sqrt(2)
     @test visibility_chsh(phiplus) ≈ 1/√2 atol=1e-7
     @test local_bound_mip(chsh) == 3/4
@@ -34,7 +35,9 @@ end
     @test dot(tensor_probability(η_upper * phiplus + (1 - η_upper) * I(4)/4, M_A, M_B), chsh) > chsh_local_bound
     @test inequality_score_outer(η_lower * phiplus + (1 - η_lower) * I(4)/4, chsh) ≤ chsh_local_bound + 1e-10
 
-    η, M_A, M_B = visibility_inequality_seesaw(cg_state, i3322; return_measurements = true)
-    @test 0 < η < 1
-    @test dot(tensor_probability(η * cg_state + (1 - η) * I(4)/4, M_A, M_B), i3322) > bound_local(i3322)
+    η_upper, M_A, M_B = visibility_inequality_seesaw(cg_state, i3322; return_measurements = true)
+    η_lower = visibility_inequality_outer(cg_state, i3322)
+    @test 0 < η_lower ≤ η_upper
+    @test dot(tensor_probability(η_upper * cg_state + (1 - η_upper) * I(4)/4, M_A, M_B), i3322) > i3322_local_bound
+    @test inequality_score_outer(η_lower * cg_state + (1 - η_lower) * I(4)/4, i3322) ≤ i3322_local_bound + 1e-10
 end
