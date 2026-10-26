@@ -4,7 +4,7 @@ This is a package for studying entanglement, steering, and Bell nonlocality of t
 
 ## Visibility bounds
 
-Consider any given two-qubit state `ρ`. We want to compute the maximum value of `η` for which the state
+Consider any given two-qubit state `ρ`. We want to compute the minimum value of `η` for which the state
 
 ```text
 η * ρ + (1 - η) * noise,    0 ≤ η ≤ 1
