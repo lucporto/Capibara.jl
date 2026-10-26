@@ -6,6 +6,8 @@ using LinearAlgebra
 using StaticArrays
 using Serialization
 using Combinatorics
+using PrettyTables
+using Printf
 
 import HiGHS
 import Hypatia
@@ -22,109 +24,154 @@ include("inequalities.jl")
 include("chsh.jl")
 include("nonlocality.jl")
 
-function capibara(ρ::AbstractMatrix; noise = I(4)/4)
-    fmt(x) = round(x; digits = 5)
-    #Entanglement
-    println("Computing entanglement visibility...")
-    η_sep = visibility_entanglement(ρ; noise)
-    if η_sep ≥ 1
-        _print_report(;η_sep)
-        return η_sep
-    else
-        #Steering
-        println("Computing steering visibility...")
-        η_steering_lower = visibility_steering_lp(ρ; noise)
-        if η_steering_lower ≥ 1
-            _print_report(;η_sep, η_steering_lower)
-            return η_sep, η_steering_lower
-        end
-        η_steering_upper = visibility_steering_lp(ρ; noise, upper=true)
-        
-        #Steering 3 measurements
-        println("Computing steering visibility for any 3 measurements...")
-        η_steering3_lower = visibility_steering_finite(ρ, 3, measurements_polyhedronisme(25); noise)
-        η_steering3_upper = visibility_steering_finite(ρ, 3, measurements_polyhedronisme(25); noise, upper=true)
-        
-        #Steering 2 measurements
-        println("Computing steering visibility for any 2 measurements...")
-        η_steering2_lower = visibility_steering_finite(ρ, 2, measurements_polyhedronisme(81); noise)
-        η_steering2_upper = visibility_steering_finite(ρ, 2, measurements_polyhedronisme(81); noise, upper=true)
-        
-        #Nonlocality (LP method)
-        println("Computing nonlocality visibility...")
-        η_nonlocality_lower = visibility_nonlocality_lp(ρ; noise)
-        η_nonlocality_upper = visibility_nonlocality_lp(ρ; noise, upper=true)
+function capibara(ρ::AbstractMatrix; noise = I(4)/4, digits=4, lp_solver = HiGHS.Optimizer, sdp_solver = Hypatia.Optimizer)
+    M_steering_lp = measurements_polyhedronisme(81)
+    polytope_steering_lp = polytope_spherical_covering(162)
 
-        #Nonlocality (Positive maps method)
-        η_max = max(η_steering_lower, η_nonlocality_lower)
-        η_nonlocality_lower_cc = visibility_nonlocality_cc(ρ, vcat(states_lhv(), [η_max * ρ + (1 - η_max) * noise]); noise)
+    M_steering3 = measurements_polyhedronisme(25)
+    M_steering2 = measurements_polyhedronisme(81)
 
-        _print_report(; η_sep, η_steering_lower, η_steering_upper, η_steering3_lower, η_steering3_upper, η_steering2_lower, η_steering2_upper, η_nonlocality_lower, η_nonlocality_upper, η_nonlocality_lower_cc)
+    M_nonlocality_outer = measurements_polyhedronisme(21)
+
+    M_nonlocality_lp_a = measurements_icosahedron()
+    M_nonlocality_lp_b = measurements_polyhedronisme(136)
+    
+    println("Computing entaglement visibility...")
+    η_ent = visibility_entanglement(ρ; noise)
+    if η_ent == 1
+        print_report(ρ, noise, η_ent; digits)
+        return
     end
-    return η_sep, η_steering_lower, η_steering_upper, η_steering2_lower, η_steering2_upper, η_steering3_lower, η_steering3_upper, η_nonlocality_lower, η_nonlocality_upper
+    println("Computing steering visibility for all projective measurements...")
+    η_steering_low = visibility_steering_lp(ρ, M_steering_lp, polytope_steering_lp; noise, solver=lp_solver)
+    if η_steering_low ≥ 1
+        print_report(ρ, noise, η_ent, η_steering_low; digits)
+        return
+    end
+    η_steering_up = visibility_steering_lp(ρ, M_steering_lp, polytope_steering_lp; noise, upper=true, solver=lp_solver)
+    println("Computing steering visibility for any 3 measurements...")
+    η_steering3_low = visibility_steering_finite(ρ, 3, M_steering3; noise, solver=sdp_solver)
+    if η_steering3_low ≥ 1
+        η_steering3_up = nothing
+        
+        η_steering2_low = 1
+        η_steering2_up = nothing
+        
+        η_nonlocality2 = 1
+        η_nonlocality3_low = 1
+        η_nonlocality3_up = nothing
+    else
+        η_steering3_up = visibility_steering_finite(ρ, 3, M_steering3; noise, upper=true, solver=sdp_solver)
+        println("Computing steering visibility for any 2 measurements...")
+        η_steering2_low = visibility_steering_finite(ρ, 2, M_steering2; noise, solver=sdp_solver)
+        if η_steering2_low ≥ 1
+            η_steering2_up = nothing
+            η_nonlocality2 = 1
+        else
+            η_steering2_up = visibility_steering_finite(ρ, 2, M_steering2; noise, upper=true, solver=sdp_solver)
+        end
+        println("Computing nonlocality visibility for any 3 measurements...")
+        i3322 = tensor_probability(game_inn22(), (2,2,3,3))
+        i3322_local_bound = bound_local(i3322)
+        η_nonlocality3_low = visibility_inequality_outer(ρ, i3322, i3322_local_bound, M_nonlocality_outer; noise)
+        if η_nonlocality3_low == 1
+            η_nonlocality3_up = nothing
+            η_nonlocality2 = 1
+        else
+            η_nonlocality2 = visibility_chsh(ρ; noise)
+            η_nonlocality3_up = max(η_nonlocality2, visibility_inequality_seesaw(ρ, i3322, i3322_local_bound; noise))
+        end
+    end
+    println("Computing nonlocality visibility for all projective measurements...")
+    η_nonlocality_lower1 = visibility_nonlocality_lp(ρ, M_nonlocality_lp_a, M_nonlocality_lp_b; noise, solver=lp_solver)
+    η_nonlocality_lower2 = visibility_nonlocality_lp(ρ, M_nonlocality_lp_b, M_nonlocality_lp_a; noise, solver=lp_solver)
+    η_nonlocality_lower3 = visibility_nonlocality_cc(ρ, states_lhv(); noise, solver=sdp_solver)
+    η_nonlocality_low = max(η_nonlocality_lower1, η_nonlocality_lower2, η_nonlocality_lower3)
+    if η_nonlocality_low ≥ 1
+        η_nonlocality_up = nothing
+    else
+        η_nonlocality_up = min(visibility_nonlocality_lp(ρ, M_nonlocality_lp_a, M_nonlocality_lp_b; noise, upper=true, solver=lp_solver), η_nonlocality3_up, η_nonlocality2)
+    end
+    print_report(ρ, noise, η_ent, η_steering_low, η_steering_up, η_steering2_low, η_steering2_up, η_steering3_low, η_steering3_up, η_nonlocality_low, η_nonlocality_up, η_nonlocality2, η_nonlocality3_low, η_nonlocality3_up; digits)
+    return
 end
 export capibara
 
-fmt(x) = isnothing(x) ? "—" : string(round(x; digits=5))
+function _print_matrix_with_name(A, name, digits=4)
+    formatter(z, _, _) = isreal(z) ? @sprintf("%.*f", digits, real(z)) : @sprintf("%.*f%+.*fim", digits, real(z), digits, imag(z))
+    s = pretty_table(String, A; show_column_labels = false, table_format = text_table_format__matrix, formatters = [formatter])
 
-function _print_report(;
-    η_sep,
-    η_steering_lower=nothing,
-    η_steering_upper=nothing,
-    η_steering3_lower=nothing,
-    η_steering3_upper=nothing,
-    η_steering2_lower=nothing,
-    η_steering2_upper=nothing,
-    η_nonlocality_lower=nothing,
-    η_nonlocality_upper=nothing,
-    η_nonlocality_lower_cc=nothing
-)
+    lines = split(chomp(s), '\n')
+    middle = length(lines) ÷ 2
+    prefix = "$name = "
 
-    println()
-    println("════════════════════════════════════════════════════")
-    println(" Visibility hierarchy for ηρ + (1 − η) * Id / 4")
-    println("════════════════════════════════════════════════════")
-
-    println("Entanglement (PPT Criterion)")
-    println("    Separable    η ≤ $(fmt(η_sep))")
-    println("    Entangled    η > $(fmt(η_sep))")
-
-    if !isnothing(η_steering_lower)
-        println()
-        println("Steering (LP method)")
-        println("    LHS          η ≤ $(fmt(η_steering_lower))")
-        !isnothing(η_steering_upper) &&
-            println("    Steerable    η > $(fmt(η_steering_upper))")
+    for (i, line) in enumerate(lines)
+        println(i == middle ? prefix : " "^textwidth(prefix), line)
     end
+end
 
-    if !isnothing(η_steering3_lower)
-        println()
-        println("Steering - 3 measurements (finite SDP method)")
-        println("    LHS₃         η ≤ $(fmt(η_steering3_lower))")
-        println("    Steerable    η > $(fmt(η_steering3_upper))")
-    end
+_print_line(l::Integer) = println("─"^l)
 
-    if !isnothing(η_steering2_lower)
-        println()
-        println("Steering - 2 measurements (finite SDP method)")
-        println("    LHS₂         η ≤ $(fmt(η_steering2_lower))")
-        println("    Steerable    η > $(fmt(η_steering2_upper))")
-    end
+function print_report(
+    ρ::AbstractMatrix,
+    noise::AbstractMatrix,
+    η_ent,
+    η_steering_low = nothing,
+    η_steering_up = nothing,
+    η_steering2_low = nothing,
+    η_steering2_up = nothing,
+    η_steering3_low = nothing,
+    η_steering3_up = nothing,
+    η_nonlocality_low = nothing,
+    η_nonlocality_up = nothing,
+    η_chsh = nothing,
+    η_nonlocality3_low = nothing,
+    η_nonlocality3_up = nothing;
+    digits = 4,
+    line_width = 60)
+    _print_line(line_width)
+    println("Critical visibilities for ηρ + (1 - η) noise")
+    _print_matrix_with_name(ρ, "ρ", digits)
+    _print_matrix_with_name(noise, "noise", digits)
+    _print_line(line_width)
+    
+    println("Entanglement\n")
+    @printf("   Separable for η ≤ %.*f\n", digits, η_ent)
+    η_ent ≈ 1 && return
+    @printf("   Entangled for η > %.*f\n", digits, η_ent)
+    _print_line(line_width)
 
-    if !isnothing(η_nonlocality_lower)
-        println()
-        println("Bell nonlocality (LP method)")
-        println("    LHV          η ≤ $(fmt(η_nonlocality_lower))")
-        println("    Nonlocal     η > $(fmt(η_nonlocality_upper))")
-    end
+    println("Steering from Alice to Bob\n")
+    println("   All projective measurements")
+    @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering_low)
+    η_steering_low ≥ 1 && return
+    @printf("       Steerable for η > %.*f\n", digits, η_steering_up)
 
-    if !isnothing(η_nonlocality_lower)
-        println()
-        println("Bell nonlocality (Positive maps method)")
-        println("    LHV          η ≤ $(fmt(η_nonlocality_lower_cc))")
-    end
+    println("\n   Two measurement settings for Alice")
+    @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering2_low)
+    η_steering2_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering2_up)
 
-    println("════════════════════════════════════════════════════")
+    println("\n   Three measurement settings for Alice")
+    @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering3_low)
+    η_steering3_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering3_up)
+    _print_line(line_width)
+
+    println("Bell nonlocality")
+    println("   All projective measurements")
+    @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality_low)
+    η_nonlocality_low ≥ 1 && return
+    @printf("       Nonlocal for η > %.*f\n", digits, η_nonlocality_up)
+
+    println("\n   Two measurement settings per party")
+    @printf("       Local for η ≤ %.*f\n", digits, η_chsh)
+    η_chsh ≥ 1 && return
+    @printf("       Nonlocal for η > %.*f\n", digits, η_chsh)
+
+    println("\n   Three measurement settings per party")
+    @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality3_low)
+    η_nonlocality3_low ≥ 1 && return
+    @printf("       Nonlocal for η > %.*f\n", digits, η_nonlocality3_up)
+    return
 end
 
 end # module Capibara
