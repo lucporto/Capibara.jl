@@ -156,7 +156,7 @@ function print_report(
     η_steering3_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering3_up)
     _print_line(line_width)
 
-    println("Bell nonlocality")
+    println("Bell nonlocality\n")
     println("   All projective measurements")
     @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality_low)
     η_nonlocality_low ≥ 1 && return
