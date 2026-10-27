@@ -6,7 +6,7 @@
     noise::AbstractMatrix = I(4)/4,
     upper = false,
     verbose = false,
-    time_limit = 120.,
+    time_limit = 0,
     solver = HiGHS.Optimizer)
 
 Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden variable model for all dichotomic measurements using a linear programming-based method (see reference below).
@@ -30,7 +30,7 @@ function visibility_nonlocality_lp(
     noise::AbstractMatrix{<:Number} = I(4)/4,
     upper = false,
     verbose = false,
-    time_limit = 120.,
+    time_limit = 0,
     solver = HiGHS.Optimizer
 )
     @assert size(ρ) == (4, 4)
