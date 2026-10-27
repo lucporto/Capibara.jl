@@ -2,21 +2,47 @@
     measurements(m::Integer)
 
 Returns a vector of `m` qubit projective measurements, with a distribution in the Bloch sphere obtained with different recipes depending on the value of `m`:
-- `m=9` or `m=13`: see [`measurements_ruiz`]
-- `m` ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]: see [`measurements_polyhedronisme`]
+- `m=2` or `m=3`: Pauli measurements
+- `m=4, 5, 6, 7, 8`: see [`measurements_hexagonal_bipyramid`], [`measurements_deltahedron`], [`measurements_icosahedron`], [`measurements_tetrakis_hexahedron`], [`measurements_heptagonal_antiprism`], respectively
+- `m=9`: see [`measurements_equilateral_triangles`]
+- `m=10`: see [`measurements_triangle_hexagon`]
+- `m=11`: see [`measurements_regular_pentagons`]
+- `m=12`: see [`measurements_four_triangles`]
+- `m` ∈ [16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]: see [`measurements_polyhedronisme`]
 - Otherwise: see [`measurements_half_fibonacci`]
 
 The input `m` must be at least `2`.
 """
 function measurements(m::Integer)
-    if m ∈ [9, 13]
-        return measurements_ruiz(ComplexF64, m)
-    elseif m ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
+    @assert m > 1
+    m == 2 && return [pauli_measurement(3), pauli_measurement(1)]
+    m == 3 && return measurements_pauli(ComplexF64)
+    m == 4 && return measurements_hexagonal_bipyramid(ComplexF64)
+    m == 5 && return measurements_deltahedron(ComplexF64)
+    m == 6 && return measurements_icosahedron(ComplexF64)
+    m == 7 && return measurements_tetrakis_hexahedron(ComplexF64)
+    m == 8 && return measurements_heptagonal_antiprism(ComplexF64)
+    m == 9 && return measurements_equilateral_triangles(ComplexF64)
+    m == 10 && return measurements_triangle_hexagon(ComplexF64)
+    m == 11 && return measurements_regular_pentagons(ComplexF64)
+    m == 12 && return measurements_four_triangles(ComplexF64)
+    if m ∈ [16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
         return measurements_polyhedronisme(m)
     end
     return measurements_half_fibonacci(ComplexF64, m)
 end
 export measurements
+
+"""
+    pauli_measurement([T = ComplexF64,] i::Integer) where {T}
+
+Returns the qubit projective measurement whose observable is `pauli(i)`.
+"""
+function pauli_measurement(::Type{T}, i::Integer) where {T}
+    return [I(2) / 2 + pauli(T, i) / 2, I(2) / 2 - pauli(T, i) / 2]
+end
+pauli_measurement(i::Integer) = pauli_measurement(ComplexF64, i)
+export pauli_measurement
 
 """
     random_projective_measurement([T = ComplexF64])
@@ -41,9 +67,46 @@ measurements_projective_random(m::Integer) = measurements_projective_random(Comp
 export measurements_projective_random
 
 """
+    measurements_pauli([T = ComplexF64]) where {T}
+
+Returns the a vector whose elements are the three qubit Pauli measurements.
+"""
+function measurements_pauli(::Type{T}) where {T}
+    return [pauli_measurement(T, i) for i ∈ 1:3]
+end
+measurements_pauli() = measurements_pauli(ComplexF64)
+export measurements_pauli
+
+"""
+    measurements_hexagonal_bipyramid([T = ComplexF64])
+
+Produces a vector of 4 measurements whose elements form a hexagonal bipyramid in the Bloch sphere.
+"""
+function measurements_hexagonal_bipyramid(::Type{T}) where {T}
+    pol = polytope_hexagonal_bipyramid(real(T))[1:4]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_hexagonal_bipyramid() = measurements_hexagonal_bipyramid(ComplexF64)
+export measurements_hexagonal_bipyramid
+
+"""
+    measurements_deltahedron([T = ComplexF64])
+
+Produces a vector of 5 measurements whose elements form a 10-vertex deltahedron found in Fowler, Tarnai, Gáspár [Proc. R. Soc. A](https://doi.org/10.1098/rspa.2002.0990).
+"""
+function measurements_deltahedron(::Type{T}) where {T}
+    pol = polytope_deltahedron(real(T))[1:5]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_deltahedron() = measurements_deltahedron(ComplexF64)
+export measurements_deltahedron
+
+"""
     measurements_icosahedron([T = ComplexF64])
 
 Produces a vector of 6 measurements whose elements form an icosahedron in the Bloch sphere.
+
+Reference: https://en.wikipedia.org/wiki/Icosahedron
 """
 function measurements_icosahedron(::Type{T}) where {T}
     pol = polytope_icosahedron(real(T))[1:6]
@@ -53,18 +116,82 @@ measurements_icosahedron() = measurements_icosahedron(ComplexF64)
 export measurements_icosahedron
 
 """
-    measurements_ruiz([T = ComplexF64,] m::Integer)
+    measurements_tetrakis_hexahedron([T = Float64])
 
-Produces a vector of `m` qubit projective measurements, considered in Ruiz, [Master's thesis: Local entangled states certification](https://hdl.handle.net/20.500.12733/14247).
-The input `m` must be `9` or `13`, corresponding to the `18`- or `26`-vertex polytope from [`polytope_ruiz`](@ref).
+Produces a vector of 7 measurements whose elements form a tetrakis hexahedron in the Bloch sphere.
+
+Reference: https://en.wikipedia.org/wiki/Tetrakis_hexahedron
 """
-function measurements_ruiz(::Type{T}, m::Integer) where {T}
-    m ∈ (9, 13) || throw(ArgumentError("m must be 9 or 13"))
-    pol = polytope_ruiz(real(T), 2m)[1:m]
+function measurements_tetrakis_hexahedron(::Type{T}) where {T}
+    pol = polytope_tetrakis_hexahedron(real(T))[1:7]
     return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
 end
-measurements_ruiz(m::Integer) = measurements_ruiz(ComplexF64, m)
-export measurements_ruiz
+measurements_tetrakis_hexahedron() = measurements_tetrakis_hexahedron(Float64)
+export measurements_tetrakis_hexahedron
+
+"""
+    measurements_heptagonal_antiprism([T = Float64])
+
+Produces a vector of 8 measurements whose elements form the heptagonal antiprism discussed in Fowler, Tarnai, Gáspár [Proc. R. Soc. A](https://doi.org/10.1098/rspa.2002.0990).
+"""
+function measurements_heptagonal_antiprism(::Type{T}) where {T}
+    pol = polytope_heptagonal_antiprism(real(T))[1:8]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_heptagonal_antiprism() = measurements_heptagonal_antiprism(Float64)
+export measurements_heptagonal_antiprism
+
+"""
+    measurements_equilateral_triangles([T = ComplexF64])
+
+Produces a vector of 9 measurements whose elements are distributed among three equilateral triangles placed at different latitudes.
+This construction was found by ChatGPT-6 Astra as a distribution with high shrinking factor.
+"""
+function measurements_equilateral_triangles(::Type{T}) where {T}
+    pol = polytope_equilateral_triangles(real(T))[1:9]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_equilateral_triangles() = measurements_equilateral_triangles(ComplexF64)
+export measurements_equilateral_triangles
+
+"""
+    measurements_triangle_hexagon([T = ComplexF64])
+
+Produces a vector of 10 measurements whose elements are constructed from a an equilateral triangle at the equator, a regular hexagon at a different latitude and one pole.
+
+Reference: Fowler, Tarnai, Gáspár [Proc. R. Soc. A](https://doi.org/10.1098/rspa.2002.0990).
+"""
+function measurements_triangle_hexagon(::Type{T}) where {T}
+    pol = polytope_triangle_hexagon(real(T))[1:10]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_triangle_hexagon() = measurements_triangle_hexagon(ComplexF64)
+export measurements_triangle_hexagon
+
+"""
+    measurements_regular_pentagons([T = ComplexF64])
+
+Produces a vector of 11 projective qubit measurements constructed from two regular pentagons at different latitudes and one pole.
+"""
+function measurements_regular_pentagons(::Type{T}) where {T}
+    pol = polytope_regular_pentagons(real(T))[1:11]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_regular_pentagons() = measurements_regular_pentagons(ComplexF64)
+export measurements_regular_pentagons
+
+"""
+    measurements_four_triangles([T = ComplexF64])
+
+Produces a vector of 12 projective qubit measurements constructed from four equilateral triangles at three different latitudes.
+This construction was found by ChatGPT-6 Astra as a distribution with high shrinking factor.
+"""
+function measurements_four_triangles(::Type{T}) where {T}
+    pol = polytope_four_triangles(real(T))[1:12]
+    return [povm_dichotomic(bloch_operator(v)) for v ∈ pol]
+end
+measurements_four_triangles() = measurements_four_triangles(ComplexF64)
+export measurements_four_triangles
 
 """
     measurements_half_fibonacci([T = ComplexF64,] m::Integer)
@@ -109,6 +236,6 @@ Structures starting with `Ic` correspond to the icosahedron augmented with the r
 function measurements_polyhedronisme(m::Integer)
     @assert m ∈ [6, 16, 21, 25, 31, 33, 46, 61, 81, 97, 136, 181, 321, 406, 1216]
     vec = deserialize(string(@__DIR__, "/../data/measurements/measurements_polyhedronisme$(m).dat"))::Matrix{Float64}
-    return povm_dichotomic.(bloch_operator(vec[i, :]) for i ∈ axes(vec, 1))
+    return [povm_dichotomic(bloch_operator(vec[i, :])) for i ∈ axes(vec, 1)]
 end
 export measurements_polyhedronisme

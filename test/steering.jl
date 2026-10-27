@@ -45,6 +45,11 @@ end
 end
 
 @testset "Steering visibility: seesaw" begin
+    v_default, M_default = visibility_steering_seesaw(I(4)/4; return_measurements = true)
+    @test v_default == 1.0
+    @test length(M_default) == 12
+    @test M_default == measurements_four_triangles()
+
     M = measurements_projective_random(6)
     ρ = state_phiplus()
     @test visibility_steering_seesaw(ρ, M) ≤ visibility_steering_sdp(ρ, M; upper = true)

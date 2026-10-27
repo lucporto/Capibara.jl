@@ -194,15 +194,15 @@ export visibility_steering_finite
 """
     visibility_steering_lp(
         ρ::AbstractMatrix{<:Number},
-        M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(136),
-        polytope::Vector{<:AbstractVector{<:Number}} = polytope_spherical_covering(272);
+        M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_polyhedronisme(81),
+        polytope::Vector{<:AbstractVector{<:Number}} = polytope_spherical_covering(162);
         noise::AbstractMatrix = I(4)/4,
         upper = false,
         verbose = false,
         time_limit = 0.,
         solver = HiGHS.Optimizer)
 
-Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) noise` admits a local hidden state model for all dichotomic measurements using a linear programming-based method (see reference below).
+Computes a lower bound for the maximum `η` for which `η * ρ + (1 - η) * noise` admits a local hidden state model for all dichotomic measurements using a linear programming-based method (see reference below).
 The quality of this bound is dictated by both the set of measurements `M` and the vector of qubit states `polytope`.
 For convenience, the elements of `polytope` can specified by either 2x2 matrices or the corresponding 3-dimensional Bloch vectors.
 By default, `noise = Id/4`.
@@ -296,7 +296,7 @@ export visibility_steering_lp
 """
     visibility_steering_seesaw(
     ρ::AbstractMatrix{<:Number},
-    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_ruiz(9);
+    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_four_triangles();
     noise::AbstractMatrix = I(4)/4,
     min_decrease = 10^-5,
     max_iter = 20,
@@ -319,7 +319,7 @@ Reference: Bavaresco, Quintino, Guerini, Maciel, Cavalcanti, Terra Cunha [arXiv:
 """
 function visibility_steering_seesaw(
     ρ::AbstractMatrix{<:Number},
-    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_ruiz(9);
+    M::Vector{<:Vector{<:AbstractMatrix{<:Number}}} = measurements_four_triangles();
     noise::AbstractMatrix{<:Number} = I(4)/4,
     min_decrease = 10^-5,
     max_iter = 20,
