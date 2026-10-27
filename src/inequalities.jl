@@ -331,7 +331,7 @@ Other arguments:
 function visibility_inequality_outer(
     ρ::AbstractMatrix{<:Number},
     G::AbstractArray{<:Real, 4},
-    bound::Real,
+    bound = bound_local(G),
     Ma::AbstractVector{<:AbstractVector{<:AbstractMatrix{<:Number}}} = measurements_icosahedron();
     noise::AbstractMatrix{<:Number} = I(4)/4,
     atol = 1e-5,
