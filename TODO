@@ -6,8 +6,8 @@ Discussions:
 Tasks:
 - Check lower and upper bounds for LHS with chau
 - Improve the function `capibara`
+- Add game_i3322(), and inequalities of the scenario 4422?
 - License and CI ?
-- Study lhv finite vs inequality violations
 - Easy access noise (like Chau's and related) ?
 
 For the paper:
