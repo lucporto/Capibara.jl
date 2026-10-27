@@ -78,5 +78,6 @@ function state_collinsgisin(::Type{T}, η::Real) where {T}
     return Hermitian(η * ketbra([2, 0, 0, 1] / sqrt(T(5))) + (1 - η) * proj(T, 2, 4))
 end
 state_collinsgisin(η::Real) = state_collinsgisin(ComplexF64, η)
-state_collinsgisin() = state_collinsgisin(0.85)
+state_collinsgisin(::Type{T}) where {T} = state_collinsgisin(T, 0.85)
+state_collinsgisin() = state_collinsgisin(ComplexF64, 0.85)
 export state_collinsgisin
