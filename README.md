@@ -53,9 +53,9 @@ visibility_chsh(ρ)         # ≈ 1/√2
 | Task | Functions |
 | --- | --- |
 | Separability and entanglement visibility | `is_separable`, `visibility_entanglement` |
-| Steering under all projective measurements | `visibility_steering_lp`, `visibility_steering_sdp`, `visibility_steering_cr` |
+| Steering under all projective measurements | `visibility_steering_lp`, `visibility_steering_sdp`, `visibility_steering_radius` |
 | Steering with a bounded number of measurement settings | `visibility_steering_finite`, `visibility_steering_seesaw` |
-| Bell nonlocality under all projective measurements | `visibility_nonlocality_lp`, `visibility_nonlocality_fw`, `visibility_nonlocality_cc` |
+| Bell nonlocality under all projective measurements | `visibility_nonlocality_lp`, `visibility_nonlocality_fw`, `visibility_nonlocality_posmap` |
 | Bell nonlocality with a bounded number of settings | `visibility_nonlocality_finite` |
 | Violations of the Clauser-Horne-Shimony-Holt (CHSH) inequality | `max_chsh`, `visibility_chsh` |
 | Steering and Bell inequalities | `inequality_score_steering`, `inequality_score_seesaw`, `inequality_score_outer`, `visibility_inequality_seesaw`, `visibility_inequality_outer` |

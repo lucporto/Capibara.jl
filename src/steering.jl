@@ -1,5 +1,5 @@
 """
-    visibility_steering_cr(
+    visibility_steering_radius(
         ρ::AbstractMatrix{T1},
         polytope::AbstractVector{<:AbstractVector{T2}} = polytope_spherical_covering(92);
         upper = false,
@@ -18,7 +18,7 @@ Other arguments:
 
 Reference: Ngyuen, Nguyen, Gühne, [arXiv:1808.09349](https://arxiv.org/abs/1808.09349)
 """
-function visibility_steering_cr(
+function visibility_steering_radius(
     ρ::AbstractMatrix{T1},
     polytope::AbstractVector{<:AbstractVector{T2}} = polytope_spherical_covering(72);
     upper = false,
@@ -60,7 +60,7 @@ function visibility_steering_cr(
     is_solved_and_feasible(model) || @warn raw_status(model)
     return objective_value(model)
 end
-function visibility_steering_cr(
+function visibility_steering_radius(
     ρ::AbstractMatrix{T1},
     polytope::AbstractVector{<:AbstractMatrix{T2}};
     upper = false,
@@ -74,9 +74,9 @@ function visibility_steering_cr(
         b = bloch_vector(polytope[i])
         vertices[i] = SVector{3,R}(b[2], b[3], b[4])
     end
-    return visibility_steering_cr(ρ, vertices; upper, verbose, solver)
+    return visibility_steering_radius(ρ, vertices; upper, verbose, solver)
 end
-export visibility_steering_cr
+export visibility_steering_radius
 
 """
     visibility_steering_sdp(
@@ -433,7 +433,7 @@ function _plane!(normal, p1::AbstractVector{<:Real}, p2::AbstractVector{<:Real},
 end
 
 """
-    visibility_steering_cr_sym(
+    visibility_steering_radius_sym(
     ρ::AbstractMatrix{T1},
     p::Integer,
     q::Integer;
@@ -441,11 +441,11 @@ end
     verbose = false,
     solver = HiGHS.Optimizer)
 
-Symmetric version of `visibility_steering_cr` for states with z-axis symmetry.
+Symmetric version of `visibility_steering_radius` for states with z-axis symmetry.
 
 Reference: Ngyuen, Nguyen, Gühne, [arXiv:1808.09349](https://arxiv.org/abs/1808.09349)
 """
-function visibility_steering_cr_sym(
+function visibility_steering_radius_sym(
     ρ::AbstractMatrix{T1},
     p::Integer,
     q::Integer;
@@ -535,7 +535,7 @@ function visibility_steering_cr_sym(
     is_solved_and_feasible(model) || @warn raw_status(model)
     return objective_value(model)
 end
-export visibility_steering_cr_sym
+export visibility_steering_radius_sym
 
 function _add_cr_constraint!(model, r, probs, p_idx, polytope, normal, C, a, v1, v2, v3)
     offset = _plane!(normal, v1, v2, v3)

@@ -1,17 +1,11 @@
 Discussions:
-- Return the model in visibility_nonlocality_fw?
 - Find example where local_bound_mip is better than Ket.local_bound ? I tested a bit and Ket's local bound seemed to always be better
-- Study two rebits?
 
 Tasks:
-- Check lower and upper bounds for LHS with chau
-- Improve the function `capibara`
 - Add game_i3322(), and inequalities of the scenario 4422?
 - License and CI ?
-- Easy access noise (like Chau's and related) ?
 
 For the paper:
 - Histogram of CHSH violations
-- Compute LHS visibilities of mafalda and MM
 - Plot visibiliites of mafalda and MM
 - Estimate volumes

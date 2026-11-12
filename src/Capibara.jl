@@ -127,7 +127,7 @@ function capibara(ρ::AbstractMatrix; noise = I(4)/4, digits=4, level = 1, lp_so
     println("Computing nonlocality visibility for all projective measurements...")
     η_nonlocality_lower1 = visibility_nonlocality_lp(ρ, M_nonlocality_lp_a, M_nonlocality_lp_b; noise, time_limit=300, solver=lp_solver)
     η_nonlocality_lower2 = visibility_nonlocality_lp(ρ, M_nonlocality_lp_b, M_nonlocality_lp_a; noise, time_limit=300, solver=lp_solver)
-    η_nonlocality_lower3 = visibility_nonlocality_cc(ρ, states_lhv(); noise, solver=sdp_solver)
+    η_nonlocality_lower3 = visibility_nonlocality_posmap(ρ, states_lhv(); noise, solver=sdp_solver)
     η_nonlocality_low = max(η_nonlocality_lower1, η_nonlocality_lower2, η_nonlocality_lower3)
     if η_nonlocality_low ≥ 1
         η_nonlocality_up = 1.

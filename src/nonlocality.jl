@@ -117,7 +117,7 @@ end
 export visibility_nonlocality_fw
 
 """
-    visibility_nonlocality_cc(
+    visibility_nonlocality_posmap(
     ρ::AbstractMatrix{<:Number},
     σ_local::Vector{<:AbstractMatrix{<:Number}};
     noise::AbstractMatrix = I(4)/4,
@@ -133,7 +133,7 @@ Other arguments:
 
 Reference: Villegas-Aguilar et al. [arXiv:2309.06501](https://arxiv.org/abs/2309.06501)
 """
-function visibility_nonlocality_cc(
+function visibility_nonlocality_posmap(
     ρ::AbstractMatrix{<:Number},
     σ_local::Vector{<:AbstractMatrix{<:Number}};
     noise::AbstractMatrix{<:Number} = I(4)/4,
@@ -174,7 +174,7 @@ function visibility_nonlocality_cc(
     is_solved_and_feasible(model) || @warn raw_status(model)
     return objective_value(model)
 end
-export visibility_nonlocality_cc
+export visibility_nonlocality_posmap
 
 """
     visibility_nonlocality_finite(

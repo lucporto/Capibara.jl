@@ -29,7 +29,7 @@ end
             0.0035099174111995275 0.010418163316369543 0.0 -0.012240162478548458
             0.034383852546323104 0.012206421234440292 0.012240162478548458 0.0]
     ρ = ρ_real + im*ρ_imag
-    @test visibility_nonlocality_cc(ρ, [state_phiplus(v = 0.6875)]) ≥ 1
+    @test visibility_nonlocality_posmap(ρ, [state_phiplus(v = 0.6875)]) ≥ 1
 end
 
 @testset "Nonlocality visibility: finite" begin
