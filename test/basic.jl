@@ -18,7 +18,7 @@ end
 end
 
 @testset "Shrinking factor                          " begin
-    square_vertices = [[1.0,1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]]
+    square_vertices = [[1.0, 1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]]
     @test shrinking_factor(square_vertices) == 1
     cube_vertices = [
         [-1.0, -1.0, -1.0],
@@ -31,7 +31,7 @@ end
         [1.0, 1.0, 1.0]
     ]
     cube_states = bloch_operator.(cube_vertices)
-    cube_measurements = povm_dichotomic.(cube_states[1:6])
+    cube_measurements = povm_dichotomic.(cube_states[1:6]; warn = false)
     @test shrinking_factor(cube_vertices) == 1
     @test shrinking_factor(cube_states) == 1
     @test shrinking_factor(cube_measurements) == 1
