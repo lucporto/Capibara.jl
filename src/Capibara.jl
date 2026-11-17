@@ -186,27 +186,22 @@ function print_report(
     _print_line(line_width)
 
     println("Steering from Alice to Bob\n")
-    println("   All projective measurements")
-    @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering_low)
-    η_steering_low ≥ 1 && return
-    @printf("       Steerable for η > %.*f\n", digits, η_steering_up)
-
-    println("\n   Two measurement settings for Alice")
+    println("   Two measurement settings for Alice")
     @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering2_low)
     η_steering2_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering2_up)
 
     println("\n   Three measurement settings for Alice")
     @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering3_low)
     η_steering3_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering3_up)
+
+    println("\n   All projective measurements")
+    @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering_low)
+    η_steering_low ≥ 1 && return
+    @printf("       Steerable for η > %.*f\n", digits, η_steering_up)
     _print_line(line_width)
 
     println("Bell nonlocality\n")
-    println("   All projective measurements")
-    @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality_low)
-    η_nonlocality_low ≥ 1 && return
-    @printf("       Nonlocal for η > %.*f\n", digits, η_nonlocality_up)
-
-    println("\n   Two measurement settings per party")
+    println("   Two measurement settings per party")
     @printf("       Local for η ≤ %.*f\n", digits, η_chsh)
     if η_chsh < 1
         @printf("       Nonlocal for η > %.*f\n", digits, η_chsh)
@@ -216,6 +211,11 @@ function print_report(
     @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality3_low)
     η_nonlocality3_low ≥ 1 && return
     @printf("       Nonlocal for η > %.*f\n", digits, η_nonlocality3_up)
+
+    println("\n   All projective measurements")
+    @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality_low)
+    η_nonlocality_low ≥ 1 && return
+    @printf("       Nonlocal for η > %.*f\n", digits, η_nonlocality_up)
     return
 end
 
