@@ -1,4 +1,4 @@
-@testset "Measurements" begin
+@testset "Measurements                              " begin
     A = random_projective_measurement()
     M_rand = measurements_projective_random(10)
     @test test_povm(A)

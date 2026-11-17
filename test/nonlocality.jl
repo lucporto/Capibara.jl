@@ -1,4 +1,4 @@
-@testset "Nonlocality visibility: LP" begin
+@testset "Nonlocality visibility: LP                " begin
     ρ = state_phiplus()
     M_A = measurements_icosahedron()
     M_B = measurements_polyhedronisme(21)
@@ -9,7 +9,7 @@
     @test v_lower ≈ v_upper * shrinking_factor(measurements_icosahedron()) * shrinking_factor(measurements_polyhedronisme(21)) atol = 1e-5
 end
 
-@testset "Nonlocality visibility: Frank-Wolfe" begin
+@testset "Nonlocality visibility: Frank-Wolfe       " begin
     ρ = state_phiplus()
     M_A = measurements_icosahedron()
     M_B = measurements_polyhedronisme(16)
@@ -32,7 +32,7 @@ end
     @test visibility_nonlocality_posmap(ρ, [state_phiplus(v = 0.6875)]) ≥ 1
 end
 
-@testset "Nonlocality visibility: finite" begin
+@testset "Nonlocality visibility: finite            " begin
     phiplus = state_phiplus()
     cg_state = state_collinsgisin()
     M_ico = measurements_icosahedron()

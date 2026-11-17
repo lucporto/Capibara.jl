@@ -1,4 +1,4 @@
-@testset "Steering inequalities" begin
+@testset "Steering inequalities                     " begin
     ρ = 0.9 * state_phiplus() + 0.1 * random_state(4)
     M = measurements_half_fibonacci(6)
     v_upper, W = visibility_steering_sdp(ρ, M; upper = true, return_witness = true)
@@ -10,7 +10,7 @@
     @test best_violation ≥ violation
 end
 
-@testset "Bell inequalities" begin
+@testset "Bell inequalities                         " begin
     phiplus = state_phiplus()
     cg_state = state_collinsgisin()
     random_rho = random_state(4)

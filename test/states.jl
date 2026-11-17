@@ -1,4 +1,4 @@
-@testset "States" begin
+@testset "States                                    " begin
     @test state_partially_entangled_ket(0) == [1, 0, 0, 0]
     @test state_partially_entangled_ket(π/4) ≈ state_phiplus_ket()
     @test state_partially_entangled(π/4) ≈ ketbra(state_phiplus_ket())

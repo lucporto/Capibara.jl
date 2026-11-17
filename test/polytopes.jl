@@ -1,4 +1,4 @@
-@testset "Polytopes" begin
+@testset "Polytopes                                 " begin
     bipy = polytope_hexagonal_bipyramid(Float64)
     @test eltype(bipy) == SVector{3,Float64}
     @test all(x -> norm(x) ≈ 1, bipy)

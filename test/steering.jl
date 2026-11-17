@@ -1,4 +1,4 @@
-@testset "Steering visibility: critical radius" begin
+@testset "Steering visibility: critical radius      " begin
     pol_icosahedron = polytope_icosahedron()
     ρ = state_phiplus()
     v_lower = visibility_steering_radius(ρ, pol_icosahedron)
@@ -15,7 +15,7 @@
     @test visibility_steering_radius(ρ, random_pol_states) == visibility_steering_radius(ρ, random_pol_bloch_vecs)
 end
 
-@testset "Steering visibility: SDP" begin
+@testset "Steering visibility: SDP                  " begin
     M = measurements_projective_random(5)
     ρ = state_phiplus()
     ir = 1 / (1 + incompatibility_robustness(M; noise = :depolarizing))
@@ -25,7 +25,7 @@ end
     @test v_lower ≈ ir * shrinking_factor(M)
 end
 
-@testset "Steering visibility: finite" begin
+@testset "Steering visibility: finite               " begin
     ρ = state_phiplus()
     M = measurements_icosahedron()
     v_lower = visibility_steering_finite(state_phiplus(), 2, M)
@@ -34,7 +34,7 @@ end
     @test v_upper ≈ visibility_steering_sdp(state_phiplus(), bestM; upper = true) atol = 10e-5
 end
 
-@testset "Steering visibility: LP" begin
+@testset "Steering visibility: LP                   " begin
     ρ = state_phiplus()
     M = measurements_polyhedronisme(136)
     pol = polytope_icosahedron()
@@ -44,7 +44,7 @@ end
     @test v_lower ≤ 0.5
 end
 
-@testset "Steering visibility: seesaw" begin
+@testset "Steering visibility: seesaw               " begin
     v_default, M_default = visibility_steering_seesaw(I(4)/4; return_measurements = true)
     @test v_default == 1.0
     @test length(M_default) == 12

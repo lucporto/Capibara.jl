@@ -1,11 +1,11 @@
-@testset "Entanglement visibility" begin
+@testset "Entanglement visibility                   " begin
     @test is_separable(state_phiplus()) == false
     @test is_separable(I(4)/4) == true
     @test visibility_entanglement(I(4)/4) ≈ 1.0
     @test visibility_entanglement(state_phiplus()) ≈ 1/3 atol=1e-7
 end
 
-@testset "Steering assemblage" begin
+@testset "Steering assemblage                       " begin
     M = [random_povm(2, 2) for _ ∈ 1:5]
     @test steering_assemblage(state_phiplus(), M) == [transpose(M[x][a])/2 for a ∈ 1:2, x ∈ 1:5]
 
@@ -17,7 +17,7 @@ end
     end
 end
 
-@testset "Shrinking factor" begin
+@testset "Shrinking factor                          " begin
     square_vertices = [[1.0,1.0], [-1.0, 1.0], [-1.0, -1.0], [1.0, -1.0]]
     @test shrinking_factor(square_vertices) == 1
     cube_vertices = [
