@@ -186,15 +186,20 @@ function print_report(
     _print_line(line_width)
 
     println("Steering from Alice to Bob\n")
-    println("   Two measurement settings for Alice")
-    @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering2_low)
-    η_steering2_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering2_up)
+    if η_steering2_low !== nothing
+        println("   Two measurement settings for Alice")
+        @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering2_low)
+        η_steering2_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering2_up)
+        println()
+    end
+    if η_steering3_low !== nothing
+        println("   Three measurement settings for Alice")
+        @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering3_low)
+        η_steering3_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering3_up)
+        println()
+    end
 
-    println("\n   Three measurement settings for Alice")
-    @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering3_low)
-    η_steering3_low < 1 && @printf("       Steerable for η > %.*f\n", digits, η_steering3_up)
-
-    println("\n   All projective measurements")
+    println("   All projective measurements")
     @printf("       Unsteerable for η ≤ %.*f\n", digits, η_steering_low)
     η_steering_low ≥ 1 && return
     @printf("       Steerable for η > %.*f\n", digits, η_steering_up)
@@ -209,8 +214,9 @@ function print_report(
 
     println("\n   Three measurement settings per party")
     @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality3_low)
-    η_nonlocality3_low ≥ 1 && return
-    @printf("       Nonlocal for η > %.*f\n", digits, η_nonlocality3_up)
+    if η_nonlocality3_low < 1
+        @printf("       Nonlocal for η > %.*f\n", digits, η_nonlocality3_up)
+    end
 
     println("\n   All projective measurements")
     @printf("       Local for η ≤ %.*f\n", digits, η_nonlocality_low)
