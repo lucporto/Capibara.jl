@@ -61,10 +61,21 @@ export state_ghnl
 """
     states_lhv([T = ComplexF64])
 
-Returns a vector of two-qubit states admiting a local hidden variable model for all dichotomic measurements. 
+Returns a vector of two-qubit states admitting a local hidden variable model for all dichotomic measurements.
 """
 function states_lhv(::Type{T}) where {T}
-    return [state_phiplus(T; v=0.6875), state_ghnl(T, 0.5)]
+    states = Vector{Hermitian{T, Matrix{T}}}(undef, 20)
+    states[1] = state_phiplus(T; v=0.6910)
+    states[2] = state_ghnl(T, 0.5)
+
+    η_mafalda = [0.8900, 0.8616, 0.8204, 0.7940, 0.7674, 0.7407, 0.7180, 0.7002, 0.6902]
+    η_mm = [0.9281, 0.8893, 0.8485, 0.8117, 0.7779, 0.7471, 0.7212, 0.7023, 0.6913]
+    for k ∈ 3:11
+        θ = k * (real(T)(π) / 48)
+        states[k] = state_mafalda(T, θ, η_mafalda[k-2])
+        states[k+9] = state_mm(T, θ, η_mm[k-2])
+    end
+    return states
 end
 states_lhv() = states_lhv(ComplexF64)
 export states_lhv
