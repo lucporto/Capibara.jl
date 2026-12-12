@@ -1,4 +1,7 @@
-[![Banner](https://lucporto.github.io/Capibara.jl/dev/assets/capibara-logo.svg)](https://lucporto.github.io/Capibara.jl/dev/)
+<a href="https://lucporto.github.io/Capibara.jl/dev/">
+  <img src="https://lucporto.github.io/Capibara.jl/dev/assets/capibara-logo.svg"
+       alt="Capibara" width="160">
+</a>
 
 # Capibara.jl
 
