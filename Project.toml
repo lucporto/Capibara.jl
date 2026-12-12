@@ -1,7 +1,7 @@
 name = "Capibara"
 uuid = "bf4f485c-c13c-4555-af41-2b2313ea478c"
 version = "0.1.0"
-authors = ["lucporto <lporto@ifi.unicamp.br>"]
+authors = ["Lucas Porto and collaborators"]
 
 [deps]
 BellPolytopes = "38bdb6f4-c11c-4b2a-9c62-3601ea4ec58a"
@@ -25,7 +25,7 @@ Hypatia = "0.10.0"
 JuMP = "1.31.1"
 Ket = "0.11.2"
 LinearAlgebra = "1.11.0"
-Polyhedra = "0.8.1"
+Polyhedra = "0.9"
 PrettyTables = "3.5.0"
 Printf = "1.11.0"
 Serialization = "1.11.0"
