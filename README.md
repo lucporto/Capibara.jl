@@ -37,8 +37,6 @@ capibara(ρ)
 Individual methods can also be called directly:
 
 ```julia
-ρ = state_partially_entangled(π / 4)  # |Φ⁺⟩⟨Φ⁺|
-
 visibility_entanglement(ρ)  # ≈ 1/3
 max_chsh(ρ)                # ≈ 2√2
 visibility_chsh(ρ)         # ≈ 1/√2
