@@ -26,7 +26,7 @@ end
 makedocs(;
     modules = [Capibara],
     authors = "Lucas Porto and collaborators",
-    repo = "https://github.com/lucporto/Capibara.jl/blob/{commit}{path}#{line}",
+    repo = Documenter.Remotes.GitHub("lucporto", "Capibara.jl"),
     sitename = "Capibara.jl",
     format = Documenter.HTML(;
         prettyurls = get(ENV, "CI", "false") == "true",
