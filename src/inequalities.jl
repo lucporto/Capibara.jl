@@ -60,7 +60,6 @@ function local_bound_mip(G::AbstractArray{<:Real,4}; return_strategy = false, ve
         return objective_value(model)
     end
 end
-export local_bound_mip
 
 """
     inequality_score_steering(ρ::AbstractMatrix{T1}, W::AbstractMatrix{<:AbstractMatrix{T2}}; return_measurements = false)
