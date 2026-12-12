@@ -1,9 +1,0 @@
-Discussions:
-- Find example where local_bound_mip is better than Ket.local_bound ? I tested a bit and Ket's local bound seemed to always be better
-
-Tasks:
-- Add game_i3322(), and inequalities of the scenario 4422?
-- License and CI ?
-
-For the paper:
-- Estimate volumes
