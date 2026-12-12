@@ -1,6 +1,3 @@
 [deps]
 Capibara = "bf4f485c-c13c-4555-af41-2b2313ea478c"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
-
-[sources]
-Capibara = {path = ".."}
