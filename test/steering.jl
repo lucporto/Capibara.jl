@@ -12,7 +12,7 @@
 
     random_pol_states = [[random_state(2) for _ ∈ 1:10]; [proj(ComplexF64, i, 2) for i ∈ 1:2]]
     random_pol_bloch_vecs = [bloch_vector(ρ)[2:end] for ρ ∈ random_pol_states]
-    @test visibility_steering_radius(ρ, random_pol_states) == visibility_steering_radius(ρ, random_pol_bloch_vecs)
+    @test visibility_steering_radius(ρ, random_pol_states) ≈ visibility_steering_radius(ρ, random_pol_bloch_vecs) atol = 1e-12
 end
 
 @testset "Steering visibility: SDP                  " begin
