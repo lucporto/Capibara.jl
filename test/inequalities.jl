@@ -20,8 +20,8 @@ end
     i3322_local_bound = bound_local(i3322)
     @test max_chsh(phiplus) ≈ 2 * sqrt(2)
     @test visibility_chsh(phiplus) ≈ 1/√2 atol=1e-7
-    @test local_bound_mip(chsh) == 3/4
-    @test local_bound_mip(i3322) == 1
+    @test Capibara.local_bound_mip(chsh) == 3/4
+    @test Capibara.local_bound_mip(i3322) == 1
     @test inequality_score_seesaw(state_phiplus(), chsh) ≈ 1/2 + sqrt(2)/4
     @test inequality_score_seesaw(cg_state, chsh) ≤ 3/4
     @test inequality_score_seesaw(cg_state, i3322) > 1
