@@ -1,4 +1,8 @@
+[![Banner](https://lucporto.github.io/Capibara.jl/dev/assets/capibara-logo.svg)](https://lucporto.github.io/Capibara.jl/dev/)
+
 # Capibara.jl
+
+[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://lucporto.github.io/Capibara.jl/dev/)
 
 This is a package for studying entanglement, steering, and Bell nonlocality of two-qubit states under projective measurements. It includes methods for constructing local hidden-state (LHS) and local hidden-variable (LHV) models, as well as for certifying that a state demonstrates steering and nonlocality. One of the main goals of this project is to be user-friendly and simple to use.
 
