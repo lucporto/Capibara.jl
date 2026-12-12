@@ -45,7 +45,7 @@ visibility_entanglement(ρ)  # ≈ 1/3
 max_chsh(ρ)                # ≈ 2√2
 visibility_chsh(ρ)         # ≈ 1/√2
 
-# Lower and upper bounds on the steering visibility.
+# Lower and upper bounds on the steering visibility
 η_lower = visibility_steering_lp(ρ)
 η_upper = visibility_steering_lp(ρ; upper = true)
 ```
@@ -67,14 +67,14 @@ For example, enter `?visibility_steering_lp` in the Julia REPL.
 
 ## Measurements and polytopes
 
-Several methods make use of polytopes on the Bloch sphhere or finite sets of qubit projective measurements to compute the desired visibilities. These polytopes and sets of measurements can be given as arguments of the respective methods, as documented in the docstrings.
+Several methods make use of polytopes on the Bloch sphere or finite sets of qubit projective measurements to compute the desired visibilities. These polytopes and sets of measurements can be given as arguments of the respective methods, as documented in the docstrings.
 
 The package provides simple constructions of polytopes and measurements.
 The simplest way to construct these is to specify the desired number of vertices or measurements:
 
 ```julia
-pol = polytope(90)       # 90 three-dimensional unit vectors.
-M = measurements(100)   # 100 measurements, each containing two 2×2 outcome projectors.
+pol = polytope(90)       # 90 three-dimensional unit vectors
+M = measurements(100)   # 100 measurements, each of which consists of a vector of two 2×2 projectors summing up to identity
 ```
 
 Both functions choose a construction based on the requested size.
