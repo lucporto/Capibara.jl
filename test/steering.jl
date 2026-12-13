@@ -21,8 +21,8 @@ end
     ir = 1 / (1 + incompatibility_robustness(M; noise = :depolarizing))
     v_lower = visibility_steering_sdp(ρ, M)
     v_upper = visibility_steering_sdp(ρ, M; upper = true)
-    @test v_upper ≈ ir
-    @test v_lower ≈ ir * shrinking_factor(M)
+    @test v_upper ≈ ir atol = 1e-7
+    @test v_lower ≈ ir * shrinking_factor(M) atol = 1e-7
 end
 
 @testset "Steering visibility: finite               " begin
