@@ -32,9 +32,13 @@ Pkg.add(url = "https://github.com/lucporto/Capibara.jl")
 Supply a two-qubit density matrix to the function `capibara` to print several visibility bounds using the default methods:
 
 ```julia
-using Capibara, Ket
+using Capibara
 
-ρ = state_phiplus()
+ρ = [0.5 0.0 0.0 0.5;
+     0.0 0.0 0.0 0.0;
+     0.0 0.0 0.0 0.0;
+     0.5 0.0 0.0 0.5] #two-qubit maximally entangled state
+
 capibara(ρ)
 ```
 
